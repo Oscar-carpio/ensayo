@@ -2,7 +2,9 @@ package com.example.ensayo.ui.cuenta
 
 import com.example.ensayo.domain.model.Session
 import com.example.ensayo.domain.repository.AuthResult
+import com.example.ensayo.domain.repository.SyncResult
 import com.example.ensayo.testing.FakeAuthRepository
+import com.example.ensayo.testing.FakeSyncRepository
 import com.example.ensayo.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -23,11 +25,12 @@ class CuentaViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val auth = FakeAuthRepository()
+    private val sync = FakeSyncRepository()
     private lateinit var viewModel: CuentaViewModel
 
     @Before
     fun setUp() {
-        viewModel = CuentaViewModel(auth)
+        viewModel = CuentaViewModel(auth, sync)
     }
 
     private fun TestScope.startCollecting() {
@@ -88,5 +91,30 @@ class CuentaViewModelTest {
         viewModel.logout()
 
         assertNull(viewModel.uiState.value.session)
+    }
+
+    @Test
+    fun `al entrar se sincroniza automaticamente`() = runTest {
+        startCollecting()
+        fillForm()
+
+        viewModel.login()
+
+        val state = viewModel.uiState.value
+        assertEquals(1, sync.calls)
+        assertEquals(1_000L, state.lastSync)
+        assertEquals("Sincronizado: 2 subidos, 3 recibidos", state.syncMessage)
+        assertFalse(state.isSyncing)
+    }
+
+    @Test
+    fun `si la sincronizacion falla se muestra el motivo`() = runTest {
+        startCollecting()
+        sync.nextResult = SyncResult.Failure("Sin conexión con el servidor")
+
+        viewModel.syncNow()
+
+        assertEquals("Sin conexión con el servidor", viewModel.uiState.value.syncMessage)
+        assertNull(viewModel.uiState.value.lastSync)
     }
 }

@@ -39,5 +39,6 @@ private fun Song.toEntity(updatedAt: Long) = SongEntity(
     bpm = bpm,
     content = content,
     createdAt = createdAt,
-    updatedAt = updatedAt
+    updatedAt = updatedAt,
+    pendingSync = true
 )

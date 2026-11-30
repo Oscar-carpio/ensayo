@@ -5,7 +5,7 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [SongEntity::class, SetlistEntity::class, SetlistSongEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class EnsayoDatabase : RoomDatabase() {

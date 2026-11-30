@@ -41,14 +41,17 @@ class OfflineSetlistRepository @Inject constructor(private val dao: SetlistDao) 
     override suspend fun addSong(setlistId: String, songId: String, semitones: Int) {
         val position = dao.nextPosition(setlistId)
         dao.upsertSongs(listOf(SetlistSongEntity(setlistId, songId, position, semitones)))
+        dao.touch(setlistId, System.currentTimeMillis())
     }
 
     override suspend fun removeSong(setlistId: String, songId: String) {
         dao.removeSong(setlistId, songId)
+        dao.touch(setlistId, System.currentTimeMillis())
     }
 
     override suspend fun moveSong(setlistId: String, from: Int, to: Int) {
         dao.move(setlistId, from, to)
+        dao.touch(setlistId, System.currentTimeMillis())
     }
 }
 
@@ -64,5 +67,6 @@ private fun Setlist.toEntity(updatedAt: Long) = SetlistEntity(
     name = name,
     date = date,
     createdAt = createdAt,
-    updatedAt = updatedAt
+    updatedAt = updatedAt,
+    pendingSync = true
 )

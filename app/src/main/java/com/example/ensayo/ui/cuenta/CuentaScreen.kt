@@ -21,6 +21,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.text.DateFormat
+import java.util.Date
 
 @Composable
 fun CuentaScreen(modifier: Modifier = Modifier, viewModel: CuentaViewModel = hiltViewModel()) {
@@ -32,6 +34,7 @@ fun CuentaScreen(modifier: Modifier = Modifier, viewModel: CuentaViewModel = hil
         onLogin = viewModel::login,
         onRegister = viewModel::register,
         onLogout = viewModel::logout,
+        onSync = viewModel::syncNow,
         modifier = modifier
     )
 }
@@ -44,6 +47,7 @@ fun CuentaContent(
     onLogin: () -> Unit,
     onRegister: () -> Unit,
     onLogout: () -> Unit,
+    onSync: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -57,11 +61,16 @@ fun CuentaContent(
         val session = state.session
         if (session != null) {
             Text("Conectado como ${session.email}")
-            Text(
-                "Pronto podrás sincronizar tus canciones y setlists entre dispositivos.",
-                style = MaterialTheme.typography.bodyMedium
-            )
-            OutlinedButton(onClick = onLogout) { Text("Cerrar sesión") }
+            Text(lastSyncText(state.lastSync), style = MaterialTheme.typography.bodyMedium)
+            if (state.isSyncing) {
+                CircularProgressIndicator()
+            } else {
+                Button(onClick = onSync) { Text("Sincronizar ahora") }
+            }
+            state.syncMessage?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            OutlinedButton(onClick = onLogout, enabled = !state.isSyncing) {
+                Text("Cerrar sesión")
+            }
         } else {
             Text(
                 "La app funciona sin cuenta. Entra solo si quieres " +
@@ -100,4 +109,12 @@ fun CuentaContent(
             }
         }
     }
+}
+
+private fun lastSyncText(lastSync: Long?): String = if (lastSync == null) {
+    "Todavía no has sincronizado"
+} else {
+    val formatted = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+        .format(Date(lastSync))
+    "Última sincronización: $formatted"
 }

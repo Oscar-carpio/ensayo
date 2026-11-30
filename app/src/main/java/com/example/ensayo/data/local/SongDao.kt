@@ -16,9 +16,28 @@ interface SongDao {
     @Upsert
     suspend fun upsert(song: SongEntity)
 
-    @Query("UPDATE songs SET deleted = 1, updatedAt = :timestamp WHERE id = :id")
+    @Query("UPDATE songs SET deleted = 1, updatedAt = :timestamp, pendingSync = 1 WHERE id = :id")
     suspend fun markDeleted(id: String, timestamp: Long)
 
     @Query("SELECT COUNT(*) FROM songs")
     suspend fun count(): Int
+
+    // ----- Sincronización -----
+
+    @Query("SELECT * FROM songs WHERE pendingSync = 1")
+    suspend fun getPending(): List<SongEntity>
+
+    @Query("SELECT * FROM songs WHERE id = :id")
+    suspend fun getById(id: String): SongEntity?
+
+    // Solo si nadie la ha vuelto a editar mientras se subía
+    @Query("UPDATE songs SET pendingSync = 0 WHERE id = :id AND updatedAt = :updatedAt")
+    suspend fun markSynced(id: String, updatedAt: Long)
+
+    // Borrada en otro dispositivo: la borramos aquí, salvo que tenga cambios sin subir
+    @Query("UPDATE songs SET deleted = 1 WHERE id = :id AND pendingSync = 0")
+    suspend fun applyRemoteDelete(id: String)
+
+    @Query("SELECT id FROM songs WHERE id IN (:ids)")
+    suspend fun existingIds(ids: List<String>): List<String>
 }

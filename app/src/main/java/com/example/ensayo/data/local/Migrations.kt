@@ -38,3 +38,12 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
         )
     }
 }
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE songs ADD COLUMN pendingSync INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE setlists ADD COLUMN pendingSync INTEGER NOT NULL DEFAULT 0")
+        // Todo lo que ya había en el móvil nunca se ha subido: lo marcamos como pendiente
+        db.execSQL("UPDATE songs SET pendingSync = 1")
+        db.execSQL("UPDATE setlists SET pendingSync = 1")
+    }
+}

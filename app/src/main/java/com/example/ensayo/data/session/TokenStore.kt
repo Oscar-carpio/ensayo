@@ -17,19 +17,23 @@ data class StoredSession(val token: String, val email: String)
 
 class TokenStore @Inject constructor(private val dataStore: DataStore<Preferences>) {
 
-    val session: Flow<StoredSession?> = dataStore.data
+    private val safeData: Flow<Preferences> = dataStore.data
         .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
-        .map { prefs ->
-            val token = prefs[TOKEN]
-            val email = prefs[EMAIL]
-            val expiresAt = prefs[EXPIRES_AT] ?: 0L
-            // Un token caducado es como no tener ninguno
-            if (token != null && email != null && expiresAt > System.currentTimeMillis()) {
-                StoredSession(token, email)
-            } else {
-                null
-            }
+
+    val session: Flow<StoredSession?> = safeData.map { prefs ->
+        val token = prefs[TOKEN]
+        val email = prefs[EMAIL]
+        val expiresAt = prefs[EXPIRES_AT] ?: 0L
+        // Un token caducado es como no tener ninguno
+        if (token != null && email != null && expiresAt > System.currentTimeMillis()) {
+            StoredSession(token, email)
+        } else {
+            null
         }
+    }
+
+    // El serverTime de la última sincronización correcta (null = nunca)
+    val lastSync: Flow<Long?> = safeData.map { prefs -> prefs[LAST_SYNC] }
 
     suspend fun currentToken(): String? = session.first()?.token
 
@@ -41,11 +45,17 @@ class TokenStore @Inject constructor(private val dataStore: DataStore<Preference
         }
     }
 
+    suspend fun saveLastSync(serverTime: Long) {
+        dataStore.edit { prefs -> prefs[LAST_SYNC] = serverTime }
+    }
+
+    // Al cerrar sesión olvidamos también la última sync: la próxima cuenta empieza de cero
     suspend fun clear() {
         dataStore.edit { prefs ->
             prefs.remove(TOKEN)
             prefs.remove(EMAIL)
             prefs.remove(EXPIRES_AT)
+            prefs.remove(LAST_SYNC)
         }
     }
 
@@ -53,5 +63,6 @@ class TokenStore @Inject constructor(private val dataStore: DataStore<Preference
         val TOKEN = stringPreferencesKey("auth_token")
         val EMAIL = stringPreferencesKey("auth_email")
         val EXPIRES_AT = longPreferencesKey("auth_expires_at")
+        val LAST_SYNC = longPreferencesKey("last_sync")
     }
 }

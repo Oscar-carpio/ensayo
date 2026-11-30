@@ -16,6 +16,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.ensayo.ui.cancion.CancionScreen
+import com.example.ensayo.ui.cuenta.CuentaScreen
 import com.example.ensayo.ui.directo.DirectoScreen
 import com.example.ensayo.ui.editor.EditorScreen
 import com.example.ensayo.ui.repertorio.RepertorioScreen
@@ -41,6 +42,9 @@ data class EditorRoute(val id: String? = null)
 @Serializable
 data class DirectoRoute(val id: String, val semitones: Int = 0, val setlistId: String? = null)
 
+@Serializable
+object CuentaRoute
+
 @Composable
 fun EnsayoNavHost(modifier: Modifier = Modifier) {
     val navController = rememberNavController()
@@ -48,12 +52,13 @@ fun EnsayoNavHost(modifier: Modifier = Modifier) {
     val destination = backStackEntry?.destination
     val onRepertorio = destination?.hasRoute(RepertorioRoute::class) == true
     val onSetlists = destination?.hasRoute(SetlistsRoute::class) == true
+    val onCuenta = destination?.hasRoute(CuentaRoute::class) == true
 
     Scaffold(
         modifier = modifier,
         bottomBar = {
             // La barra solo se ve en las pantallas principales, no en ficha, editor ni directo
-            if (onRepertorio || onSetlists) {
+            if (onRepertorio || onSetlists || onCuenta) {
                 NavigationBar {
                     NavigationBarItem(
                         selected = onRepertorio,
@@ -66,6 +71,12 @@ fun EnsayoNavHost(modifier: Modifier = Modifier) {
                         onClick = { navController.navigateToTab(SetlistsRoute) },
                         icon = { Text("📋") },
                         label = { Text("Setlists") }
+                    )
+                    NavigationBarItem(
+                        selected = onCuenta,
+                        onClick = { navController.navigateToTab(CuentaRoute) },
+                        icon = { Text("👤") },
+                        label = { Text("Cuenta") }
                     )
                 }
             }
@@ -110,6 +121,9 @@ fun EnsayoNavHost(modifier: Modifier = Modifier) {
             }
             composable<DirectoRoute> {
                 DirectoScreen(onExit = { navController.popBackStack() })
+            }
+            composable<CuentaRoute> {
+                CuentaScreen()
             }
         }
     }

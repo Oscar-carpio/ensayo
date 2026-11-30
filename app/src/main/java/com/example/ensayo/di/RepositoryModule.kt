@@ -3,6 +3,8 @@ package com.example.ensayo.di
 import com.example.ensayo.data.preferences.DataStorePreferencesRepository
 import com.example.ensayo.data.repository.OfflineSetlistRepository
 import com.example.ensayo.data.repository.OfflineSongRepository
+import com.example.ensayo.data.repository.RemoteAuthRepository
+import com.example.ensayo.domain.repository.AuthRepository
 import com.example.ensayo.domain.repository.PreferencesRepository
 import com.example.ensayo.domain.repository.SetlistRepository
 import com.example.ensayo.domain.repository.SongRepository
@@ -23,6 +25,10 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindSetlistRepository(impl: OfflineSetlistRepository): SetlistRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAuthRepository(impl: RemoteAuthRepository): AuthRepository
 
     @Binds
     @Singleton

@@ -7,7 +7,10 @@ data class CuentaUiState(
     val email: String = "",
     val password: String = "",
     val isLoading: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    val lastSync: Long? = null,
+    val isSyncing: Boolean = false,
+    val syncMessage: String? = null
 ) {
     val canSubmit: Boolean
         get() = email.isNotBlank() && password.length >= MIN_PASSWORD && !isLoading

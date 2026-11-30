@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ensayo.domain.repository.AuthRepository
 import com.example.ensayo.domain.repository.AuthResult
+import com.example.ensayo.domain.repository.SyncRepository
+import com.example.ensayo.domain.repository.SyncResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,18 +17,21 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @HiltViewModel
-class CuentaViewModel @Inject constructor(private val auth: AuthRepository) : ViewModel() {
+class CuentaViewModel @Inject constructor(
+    private val auth: AuthRepository,
+    private val sync: SyncRepository
+) : ViewModel() {
 
-    // Lo que el usuario escribe vive aquí; la sesión viene del repositorio
     private val form = MutableStateFlow(CuentaUiState())
 
     val uiState: StateFlow<CuentaUiState> =
-        combine(auth.session, form) { session, current -> current.copy(session = session) }
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5_000),
-                initialValue = CuentaUiState()
-            )
+        combine(auth.session, sync.lastSync, form) { session, lastSync, current ->
+            current.copy(session = session, lastSync = lastSync)
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = CuentaUiState()
+        )
 
     fun onEmailChange(value: String) = form.update { it.copy(email = value, error = null) }
 
@@ -37,7 +42,21 @@ class CuentaViewModel @Inject constructor(private val auth: AuthRepository) : Vi
     fun register() = submit { email, password -> auth.register(email, password) }
 
     fun logout() {
+        form.update { it.copy(syncMessage = null) }
         viewModelScope.launch { auth.logout() }
+    }
+
+    fun syncNow() {
+        if (form.value.isSyncing) return
+        form.update { it.copy(isSyncing = true, syncMessage = null) }
+        viewModelScope.launch {
+            val message = when (val result = sync.sync()) {
+                is SyncResult.Success ->
+                    "Sincronizado: ${result.uploaded} subidos, ${result.downloaded} recibidos"
+                is SyncResult.Failure -> result.message
+            }
+            form.update { it.copy(isSyncing = false, syncMessage = message) }
+        }
     }
 
     private fun submit(action: suspend (String, String) -> AuthResult) {
@@ -46,7 +65,11 @@ class CuentaViewModel @Inject constructor(private val auth: AuthRepository) : Vi
         form.update { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
             when (val result = action(current.email, current.password)) {
-                AuthResult.Success -> form.value = CuentaUiState()
+                AuthResult.Success -> {
+                    form.value = CuentaUiState()
+                    // Nada más entrar, sincronizamos
+                    syncNow()
+                }
                 is AuthResult.Failure -> form.update {
                     it.copy(isLoading = false, error = result.message)
                 }

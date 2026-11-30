@@ -1,5 +1,6 @@
 package com.example.ensayo.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import java.util.UUID
@@ -11,5 +12,6 @@ data class SetlistEntity(
     val date: Long? = null,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
-    val deleted: Boolean = false
+    val deleted: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val pendingSync: Boolean = false
 )

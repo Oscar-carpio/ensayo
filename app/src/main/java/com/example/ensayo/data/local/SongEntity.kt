@@ -1,5 +1,6 @@
 package com.example.ensayo.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import java.util.UUID
@@ -14,5 +15,7 @@ data class SongEntity(
     val content: String,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
-    val deleted: Boolean = false
+    val deleted: Boolean = false,
+    // true = hay cambios en el móvil que el servidor todavía no tiene
+    @ColumnInfo(defaultValue = "0") val pendingSync: Boolean = false
 )

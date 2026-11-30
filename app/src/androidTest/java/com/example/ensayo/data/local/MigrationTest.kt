@@ -68,6 +68,27 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun migrate2To3MarksExistingDataAsPending() {
+        helper.createDatabase(TEST_DB, 2).apply {
+            execSQL(
+                """
+                INSERT INTO songs
+                (id, title, artist, musicalKey, bpm, content, createdAt, updatedAt, deleted)
+                VALUES ('song-1', 'Amazing Grace', '', 'G', NULL, '', 0, 0, 0)
+                """.trimIndent()
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 3, true, MIGRATION_2_3)
+
+        db.query("SELECT pendingSync FROM songs WHERE id = 'song-1'").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(1, cursor.getInt(0))
+        }
+    }
+
     private companion object {
         const val TEST_DB = "migration-test"
     }

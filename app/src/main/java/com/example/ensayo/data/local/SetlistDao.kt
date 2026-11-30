@@ -29,7 +29,9 @@ interface SetlistDao {
     @Upsert
     suspend fun upsert(setlist: SetlistEntity)
 
-    @Query("UPDATE setlists SET deleted = 1, updatedAt = :timestamp WHERE id = :id")
+    @Query(
+        "UPDATE setlists SET deleted = 1, updatedAt = :timestamp, pendingSync = 1 WHERE id = :id"
+    )
     suspend fun markDeleted(id: String, timestamp: Long)
 
     @Upsert
@@ -58,5 +60,33 @@ interface SetlistDao {
     suspend fun move(setlistId: String, from: Int, to: Int) {
         val reordered = getEntries(setlistId).moved(from, to)
         upsertSongs(reordered.mapIndexed { index, entry -> entry.copy(position = index) })
+    }
+
+    // ----- Sincronización -----
+
+    // Añadir, quitar o mover canciones también es "cambiar el setlist"
+    @Query("UPDATE setlists SET updatedAt = :timestamp, pendingSync = 1 WHERE id = :id")
+    suspend fun touch(id: String, timestamp: Long)
+
+    @Query("SELECT * FROM setlists WHERE pendingSync = 1")
+    suspend fun getPending(): List<SetlistEntity>
+
+    @Query("SELECT * FROM setlists WHERE id = :id")
+    suspend fun getById(id: String): SetlistEntity?
+
+    @Query("UPDATE setlists SET pendingSync = 0 WHERE id = :id AND updatedAt = :updatedAt")
+    suspend fun markSynced(id: String, updatedAt: Long)
+
+    @Query("UPDATE setlists SET deleted = 1 WHERE id = :id AND pendingSync = 0")
+    suspend fun applyRemoteDelete(id: String)
+
+    @Query("DELETE FROM setlist_songs WHERE setlistId = :setlistId")
+    suspend fun clearSongs(setlistId: String)
+
+    // Cambia todas las canciones del setlist por las que manda el servidor
+    @Transaction
+    suspend fun replaceSongs(setlistId: String, items: List<SetlistSongEntity>) {
+        clearSongs(setlistId)
+        upsertSongs(items)
     }
 }

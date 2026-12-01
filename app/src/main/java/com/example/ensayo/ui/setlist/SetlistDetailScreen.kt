@@ -4,22 +4,30 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,10 +35,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.ensayo.R
 import com.example.ensayo.domain.chordpro.Transposer
 import com.example.ensayo.domain.model.SetlistItem
 import com.example.ensayo.domain.model.Song
@@ -53,12 +63,27 @@ fun SetlistDetailScreen(
         topBar = {
             TopAppBar(
                 title = { Text(success?.setlist?.name ?: "") },
-                navigationIcon = { TextButton(onClick = onBack) { Text("Volver") } },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                ),
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(painterResource(R.drawable.ic_arrow_back), "Volver")
+                    }
+                },
                 actions = {
                     if (success != null && success.items.isNotEmpty()) {
                         val firstId = success.items.first().song.id
                         TextButton(onClick = { onLiveMode(success.setlist.id, firstId) }) {
-                            Text("▶ Directo")
+                            Icon(
+                                painterResource(R.drawable.ic_play_arrow),
+                                contentDescription = null,
+                                modifier = Modifier.size(ButtonDefaults.IconSize)
+                            )
+                            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                            Text("Directo")
                         }
                     }
                 }
@@ -125,14 +150,18 @@ fun SetlistDetailContent(
                             supportingContent = { Text(keyLabel(item)) },
                             trailingContent = {
                                 Row {
-                                    TextButton(
+                                    IconButton(
                                         onClick = { onMoveUp(index) },
                                         enabled = index > 0
-                                    ) { Text("↑") }
-                                    TextButton(
+                                    ) {
+                                        Icon(painterResource(R.drawable.ic_arrow_upward), "Subir")
+                                    }
+                                    IconButton(
                                         onClick = { onMoveDown(index) },
                                         enabled = index < lastIndex
-                                    ) { Text("↓") }
+                                    ) {
+                                        Icon(painterResource(R.drawable.ic_arrow_downward), "Bajar")
+                                    }
                                     TextButton(onClick = { onRemove(item.song.id) }) {
                                         Text("Quitar")
                                     }

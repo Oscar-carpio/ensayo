@@ -7,9 +7,14 @@ interface PreferencesRepository {
     val fontSize: Flow<Int>
     val notation: Flow<Notation>
 
+    // Ids de las canciones marcadas con estrella en este móvil
+    val favoriteSongIds: Flow<Set<String>>
+
     suspend fun setFontSize(size: Int)
 
     suspend fun setNotation(notation: Notation)
+
+    suspend fun toggleFavorite(songId: String)
 
     companion object {
         const val DEFAULT_FONT_SIZE = 16

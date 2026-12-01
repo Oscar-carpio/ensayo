@@ -42,8 +42,9 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.ensayo.ui.theme.StageAmber
 
-private val LiveChordColor = Color(0xFFFFC107)
+private val LiveChordColor = StageAmber
 private const val DP_PER_SECOND_PER_LEVEL = 12
 
 @Composable

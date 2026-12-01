@@ -1,6 +1,7 @@
 package com.example.ensayo.ui.navigation
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -8,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -15,6 +17,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.ensayo.R
 import com.example.ensayo.ui.cancion.CancionScreen
 import com.example.ensayo.ui.cuenta.CuentaScreen
 import com.example.ensayo.ui.directo.DirectoScreen
@@ -63,19 +66,19 @@ fun EnsayoNavHost(modifier: Modifier = Modifier) {
                     NavigationBarItem(
                         selected = onRepertorio,
                         onClick = { navController.navigateToTab(RepertorioRoute) },
-                        icon = { Text("🎵") },
+                        icon = { Icon(painterResource(R.drawable.ic_music_note), null) },
                         label = { Text("Repertorio") }
                     )
                     NavigationBarItem(
                         selected = onSetlists,
                         onClick = { navController.navigateToTab(SetlistsRoute) },
-                        icon = { Text("📋") },
+                        icon = { Icon(painterResource(R.drawable.ic_queue_music), null) },
                         label = { Text("Setlists") }
                     )
                     NavigationBarItem(
                         selected = onCuenta,
                         onClick = { navController.navigateToTab(CuentaRoute) },
-                        icon = { Text("👤") },
+                        icon = { Icon(painterResource(R.drawable.ic_person), null) },
                         label = { Text("Cuenta") }
                     )
                 }

@@ -16,6 +16,8 @@ sealed interface DirectoUiState {
         // Posición en el setlist (1, 2, 3...). Con una canción suelta: 1 de 1
         val position: Int = 1,
         val total: Int = 1,
-        val nextTitle: String? = null
+        val nextTitle: String? = null,
+        // null si la canción no tiene BPM: entonces no hay cuenta ni pulso
+        val bpm: Int? = null
     ) : DirectoUiState
 }

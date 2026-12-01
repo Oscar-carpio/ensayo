@@ -3,9 +3,12 @@ package com.example.ensayo.ui.directo
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,9 +17,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -27,10 +33,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
@@ -42,6 +50,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.ensayo.domain.metronome.Tempo
 import com.example.ensayo.ui.theme.StageAmber
 
 private val LiveChordColor = StageAmber
@@ -56,33 +65,51 @@ fun DirectoScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isPlaying by viewModel.isPlaying.collectAsStateWithLifecycle()
     val speed by viewModel.speed.collectAsStateWithLifecycle()
+    val countIn by viewModel.countIn.collectAsStateWithLifecycle()
+    val beat by viewModel.beat.collectAsStateWithLifecycle()
+    val pulseEnabled by viewModel.pulseEnabled.collectAsStateWithLifecycle()
+    val soundEnabled by viewModel.soundEnabled.collectAsStateWithLifecycle()
     LiveModeEffect()
     DirectoContent(
         uiState = uiState,
         isPlaying = isPlaying,
         speed = speed,
+        metronome = MetronomeUi(countIn, beat, pulseEnabled, soundEnabled),
         onTogglePlay = viewModel::togglePlay,
         onFaster = viewModel::faster,
         onSlower = viewModel::slower,
         onReachedEnd = viewModel::pause,
         onNext = viewModel::next,
         onPrevious = viewModel::previous,
+        onTogglePulse = viewModel::togglePulse,
+        onToggleSound = viewModel::toggleSound,
         onExit = onExit,
         modifier = modifier
     )
 }
+
+// Todo lo del metrónomo junto, para no pasar cuatro parámetros sueltos
+data class MetronomeUi(
+    val countIn: Int? = null,
+    val beat: Int? = null,
+    val pulseEnabled: Boolean = true,
+    val soundEnabled: Boolean = false
+)
 
 @Composable
 fun DirectoContent(
     uiState: DirectoUiState,
     isPlaying: Boolean,
     speed: Int,
+    metronome: MetronomeUi,
     onTogglePlay: () -> Unit,
     onFaster: () -> Unit,
     onSlower: () -> Unit,
     onReachedEnd: () -> Unit,
     onNext: () -> Unit,
     onPrevious: () -> Unit,
+    onTogglePulse: () -> Unit,
+    onToggleSound: () -> Unit,
     onExit: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -111,6 +138,8 @@ fun DirectoContent(
                 )
             }
         }
+        // La cuenta 1, 2, 3, 4 tapa la letra; si tocas la pantalla, se cancela
+        metronome.countIn?.let { number -> CountInOverlay(number) }
         TextButton(
             onClick = onExit,
             modifier = Modifier
@@ -131,16 +160,30 @@ fun DirectoContent(
             )
         }
         if (uiState is DirectoUiState.Success) {
-            SpeedControls(
-                isPlaying = isPlaying,
-                speed = speed,
-                onTogglePlay = onTogglePlay,
-                onFaster = onFaster,
-                onSlower = onSlower,
+            Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(16.dp)
-            )
+                    .padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                uiState.bpm?.let { bpm ->
+                    MetronomeControls(
+                        bpm = bpm,
+                        metronome = metronome,
+                        onTogglePulse = onTogglePulse,
+                        onToggleSound = onToggleSound
+                    )
+                }
+                SpeedControls(
+                    // Durante la cuenta el botón ya dice "Pausa" para poder cancelarla
+                    isPlaying = isPlaying || metronome.countIn != null,
+                    speed = speed,
+                    onTogglePlay = onTogglePlay,
+                    onFaster = onFaster,
+                    onSlower = onSlower
+                )
+            }
         }
     }
 }
@@ -259,6 +302,76 @@ private fun SpeedControls(
         }
     }
 }
+
+@Composable
+private fun CountInOverlay(number: Int) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.7f)),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = "$number",
+            color = LiveChordColor,
+            fontSize = 160.sp,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Composable
+private fun MetronomeControls(
+    bpm: Int,
+    metronome: MetronomeUi,
+    onTogglePulse: () -> Unit,
+    onToggleSound: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .background(Color.DarkGray.copy(alpha = 0.85f), RoundedCornerShape(24.dp))
+            .padding(start = 16.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (metronome.pulseEnabled) {
+            PulseDot(beat = metronome.beat, intervalMillis = Tempo.beatIntervalMillis(bpm))
+            Spacer(Modifier.width(8.dp))
+        }
+        Text("$bpm BPM", color = Color.White)
+        TextButton(onClick = onTogglePulse) {
+            Text("Pulso", color = if (metronome.pulseEnabled) LiveChordColor else Color.Gray)
+        }
+        TextButton(onClick = onToggleSound) {
+            Text("Sonido", color = if (metronome.soundEnabled) LiveChordColor else Color.Gray)
+        }
+    }
+}
+
+// Se enciende en cada pulso y se va apagando hasta el siguiente. El 1 es ámbar y más grande
+@Composable
+private fun PulseDot(beat: Int?, intervalMillis: Long) {
+    val alpha = remember { Animatable(DIM_ALPHA) }
+    LaunchedEffect(beat) {
+        if (beat == null) {
+            alpha.snapTo(DIM_ALPHA)
+        } else {
+            alpha.snapTo(1f)
+            alpha.animateTo(DIM_ALPHA, tween(durationMillis = (intervalMillis * 0.8f).toInt()))
+        }
+    }
+    val isDownbeat = beat == 1
+    Box(modifier = Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .size(if (isDownbeat) 18.dp else 12.dp)
+                .graphicsLayer { this.alpha = alpha.value }
+                .background(if (isDownbeat) LiveChordColor else Color.White, CircleShape)
+        )
+    }
+}
+
+private const val DIM_ALPHA = 0.25f
 
 @Composable
 private fun SetlistControls(

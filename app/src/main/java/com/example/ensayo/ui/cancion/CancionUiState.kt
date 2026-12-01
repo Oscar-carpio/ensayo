@@ -14,6 +14,8 @@ sealed interface CancionUiState {
         val lines: List<ChordLine>,
         val semitones: Int = 0,
         val displayKey: String = song.musicalKey,
-        val notation: Notation = Notation.AMERICAN
+        val notation: Notation = Notation.AMERICAN,
+        // Acordes de la canción, ya transportados y en notación americana
+        val chords: List<String> = emptyList()
     ) : CancionUiState
 }

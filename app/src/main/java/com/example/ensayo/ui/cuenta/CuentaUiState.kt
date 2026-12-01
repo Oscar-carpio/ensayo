@@ -1,6 +1,7 @@
 package com.example.ensayo.ui.cuenta
 
 import com.example.ensayo.domain.model.Session
+import com.example.ensayo.domain.model.ThemeMode
 
 data class CuentaUiState(
     val session: Session? = null,
@@ -10,7 +11,8 @@ data class CuentaUiState(
     val error: String? = null,
     val lastSync: Long? = null,
     val isSyncing: Boolean = false,
-    val syncMessage: String? = null
+    val syncMessage: String? = null,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM
 ) {
     val canSubmit: Boolean
         get() = email.isNotBlank() && password.length >= MIN_PASSWORD && !isLoading

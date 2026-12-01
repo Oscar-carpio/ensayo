@@ -1,6 +1,7 @@
 package com.example.ensayo.domain.repository
 
 import com.example.ensayo.domain.chordpro.Notation
+import com.example.ensayo.domain.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
 
 interface PreferencesRepository {
@@ -10,11 +11,16 @@ interface PreferencesRepository {
     // Ids de las canciones marcadas con estrella en este móvil
     val favoriteSongIds: Flow<Set<String>>
 
+    // Claro, oscuro o lo que diga el móvil
+    val themeMode: Flow<ThemeMode>
+
     suspend fun setFontSize(size: Int)
 
     suspend fun setNotation(notation: Notation)
 
     suspend fun toggleFavorite(songId: String)
+
+    suspend fun setThemeMode(mode: ThemeMode)
 
     companion object {
         const val DEFAULT_FONT_SIZE = 16

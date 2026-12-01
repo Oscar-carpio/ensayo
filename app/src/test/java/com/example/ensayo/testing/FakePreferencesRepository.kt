@@ -1,6 +1,7 @@
 package com.example.ensayo.testing
 
 import com.example.ensayo.domain.chordpro.Notation
+import com.example.ensayo.domain.model.ThemeMode
 import com.example.ensayo.domain.repository.PreferencesRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -10,10 +11,12 @@ class FakePreferencesRepository : PreferencesRepository {
     private val fontSizeFlow = MutableStateFlow(PreferencesRepository.DEFAULT_FONT_SIZE)
     private val notationFlow = MutableStateFlow(Notation.AMERICAN)
     private val favoritesFlow = MutableStateFlow<Set<String>>(emptySet())
+    private val themeModeFlow = MutableStateFlow(ThemeMode.SYSTEM)
 
     override val fontSize: Flow<Int> = fontSizeFlow
     override val notation: Flow<Notation> = notationFlow
     override val favoriteSongIds: Flow<Set<String>> = favoritesFlow
+    override val themeMode: Flow<ThemeMode> = themeModeFlow
 
     override suspend fun setFontSize(size: Int) {
         fontSizeFlow.value = size
@@ -25,5 +28,9 @@ class FakePreferencesRepository : PreferencesRepository {
 
     override suspend fun toggleFavorite(songId: String) {
         favoritesFlow.update { if (songId in it) it - songId else it + songId }
+    }
+
+    override suspend fun setThemeMode(mode: ThemeMode) {
+        themeModeFlow.value = mode
     }
 }

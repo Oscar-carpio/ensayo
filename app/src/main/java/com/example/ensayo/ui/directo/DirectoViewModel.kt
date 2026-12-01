@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.example.ensayo.domain.chordpro.renderChordPro
 import com.example.ensayo.domain.chordpro.renderKey
+import com.example.ensayo.domain.metronome.ClickPlayer
 import com.example.ensayo.domain.model.SetlistItem
 import com.example.ensayo.domain.repository.PreferencesRepository
 import com.example.ensayo.domain.repository.SetlistRepository
@@ -28,7 +29,8 @@ class DirectoViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val songRepository: SongRepository,
     private val setlistRepository: SetlistRepository,
-    preferences: PreferencesRepository
+    preferences: PreferencesRepository,
+    private val clickPlayer: ClickPlayer
 ) : ViewModel() {
     private val route = savedStateHandle.toRoute<DirectoRoute>()
 
@@ -58,7 +60,8 @@ class DirectoViewModel @Inject constructor(
                     fontSize = fontSize + LIVE_EXTRA_SIZE,
                     position = index + 1,
                     total = items.size,
-                    nextTitle = items.getOrNull(index + 1)?.song?.title
+                    nextTitle = items.getOrNull(index + 1)?.song?.title,
+                    bpm = item.song.bpm
                 )
             }
         }
@@ -74,12 +77,40 @@ class DirectoViewModel @Inject constructor(
     private val _speed = MutableStateFlow(DEFAULT_SPEED)
     val speed: StateFlow<Int> = _speed.asStateFlow()
 
+    // El metrónomo va antes que countIn y beat: en Kotlin las propiedades se crean en orden
+    private val metronome = Metronome(viewModelScope, clickPlayer)
+    val countIn: StateFlow<Int?> = metronome.countIn
+    val beat: StateFlow<Int?> = metronome.beat
+    val soundEnabled: StateFlow<Boolean> = metronome.soundEnabled
+
+    private val _pulseEnabled = MutableStateFlow(true)
+    val pulseEnabled: StateFlow<Boolean> = _pulseEnabled.asStateFlow()
+
     fun togglePlay() {
-        _isPlaying.update { !it }
+        if (_isPlaying.value || metronome.isCountingIn) {
+            pause()
+            return
+        }
+        val bpm = (uiState.value as? DirectoUiState.Success)?.bpm
+        if (bpm == null) {
+            _isPlaying.value = true
+            return
+        }
+        // Primero cuenta 1, 2, 3, 4 y, al terminar, arranca el autoscroll
+        metronome.start(bpm, withCountIn = true) { _isPlaying.value = true }
     }
 
     fun pause() {
         _isPlaying.value = false
+        metronome.stop()
+    }
+
+    fun togglePulse() {
+        _pulseEnabled.update { !it }
+    }
+
+    fun toggleSound() {
+        metronome.toggleSound()
     }
 
     fun faster() {
@@ -97,8 +128,14 @@ class DirectoViewModel @Inject constructor(
     private fun goTo(step: Int) {
         val target = queue.value?.songIdAt(currentSongId.value, step) ?: return
         // Cada canción empieza parada: el músico decide cuándo arrancar
-        _isPlaying.value = false
+        pause()
         currentSongId.value = target
+    }
+
+    // El ViewModel muere al salir del directo: paramos el metrónomo y soltamos el audio
+    override fun onCleared() {
+        metronome.stop()
+        clickPlayer.release()
     }
 
     private fun queueFlow(): Flow<List<SetlistItem>> {

@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.example.ensayo.domain.chordpro.Notation
+import com.example.ensayo.domain.model.ThemeMode
 import com.example.ensayo.domain.repository.PreferencesRepository
 import java.io.IOException
 import javax.inject.Inject
@@ -31,6 +32,9 @@ class DataStorePreferencesRepository @Inject constructor(
     override val favoriteSongIds: Flow<Set<String>> = safeData
         .map { prefs -> prefs[FAVORITES] ?: emptySet() }
 
+    override val themeMode: Flow<ThemeMode> = safeData
+        .map { prefs -> prefs[THEME_MODE].toThemeMode() }
+
     override suspend fun setFontSize(size: Int) {
         val clamped = size.coerceIn(
             PreferencesRepository.MIN_FONT_SIZE,
@@ -51,12 +55,21 @@ class DataStorePreferencesRepository @Inject constructor(
         }
     }
 
+    override suspend fun setThemeMode(mode: ThemeMode) {
+        dataStore.edit { prefs -> prefs[THEME_MODE] = mode.name }
+    }
+
     private fun String?.toNotation(): Notation =
         Notation.entries.firstOrNull { it.name == this } ?: Notation.AMERICAN
+
+    // Si no hay nada guardado (o algo raro), seguimos al sistema
+    private fun String?.toThemeMode(): ThemeMode =
+        ThemeMode.entries.firstOrNull { it.name == this } ?: ThemeMode.SYSTEM
 
     private companion object {
         val FONT_SIZE = intPreferencesKey("font_size")
         val NOTATION = stringPreferencesKey("notation")
         val FAVORITES = stringSetPreferencesKey("favorite_song_ids")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
     }
 }

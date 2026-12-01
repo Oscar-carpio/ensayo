@@ -6,12 +6,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,6 +28,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.ensayo.domain.model.ThemeMode
 import java.text.DateFormat
 import java.util.Date
 
@@ -35,6 +43,7 @@ fun CuentaScreen(modifier: Modifier = Modifier, viewModel: CuentaViewModel = hil
         onRegister = viewModel::register,
         onLogout = viewModel::logout,
         onSync = viewModel::syncNow,
+        onThemeModeChange = viewModel::onThemeModeChange,
         modifier = modifier
     )
 }
@@ -48,11 +57,14 @@ fun CuentaContent(
     onRegister: () -> Unit,
     onLogout: () -> Unit,
     onSync: () -> Unit,
+    onThemeModeChange: (ThemeMode) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier
             .fillMaxSize()
+            // Ahora hay más cosas: si no caben, se puede deslizar
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -106,6 +118,28 @@ fun CuentaContent(
                         Text("Crear cuenta")
                     }
                 }
+            }
+        }
+
+        HorizontalDivider()
+        Text("Apariencia", style = MaterialTheme.typography.titleMedium)
+        ThemeModeSelector(selected = state.themeMode, onSelect = onThemeModeChange)
+    }
+}
+
+// Tres botones pegados; solo uno puede estar marcado (como los de una radio antigua)
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ThemeModeSelector(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+    val modes = ThemeMode.entries
+    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+        modes.forEachIndexed { index, mode ->
+            SegmentedButton(
+                selected = mode == selected,
+                onClick = { onSelect(mode) },
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = modes.size)
+            ) {
+                Text(mode.label)
             }
         }
     }

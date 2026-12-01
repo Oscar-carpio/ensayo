@@ -2,8 +2,10 @@ package com.example.ensayo.ui.cuenta
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.ensayo.domain.model.ThemeMode
 import com.example.ensayo.domain.repository.AuthRepository
 import com.example.ensayo.domain.repository.AuthResult
+import com.example.ensayo.domain.repository.PreferencesRepository
 import com.example.ensayo.domain.repository.SyncRepository
 import com.example.ensayo.domain.repository.SyncResult
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -19,14 +21,20 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class CuentaViewModel @Inject constructor(
     private val auth: AuthRepository,
-    private val sync: SyncRepository
+    private val sync: SyncRepository,
+    private val preferences: PreferencesRepository
 ) : ViewModel() {
 
     private val form = MutableStateFlow(CuentaUiState())
 
     val uiState: StateFlow<CuentaUiState> =
-        combine(auth.session, sync.lastSync, form) { session, lastSync, current ->
-            current.copy(session = session, lastSync = lastSync)
+        combine(
+            auth.session,
+            sync.lastSync,
+            preferences.themeMode,
+            form
+        ) { session, lastSync, themeMode, current ->
+            current.copy(session = session, lastSync = lastSync, themeMode = themeMode)
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
@@ -44,6 +52,10 @@ class CuentaViewModel @Inject constructor(
     fun logout() {
         form.update { it.copy(syncMessage = null) }
         viewModelScope.launch { auth.logout() }
+    }
+
+    fun onThemeModeChange(mode: ThemeMode) {
+        viewModelScope.launch { preferences.setThemeMode(mode) }
     }
 
     fun syncNow() {

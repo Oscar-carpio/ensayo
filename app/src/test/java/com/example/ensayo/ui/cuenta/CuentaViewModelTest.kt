@@ -1,9 +1,11 @@
 package com.example.ensayo.ui.cuenta
 
 import com.example.ensayo.domain.model.Session
+import com.example.ensayo.domain.model.ThemeMode
 import com.example.ensayo.domain.repository.AuthResult
 import com.example.ensayo.domain.repository.SyncResult
 import com.example.ensayo.testing.FakeAuthRepository
+import com.example.ensayo.testing.FakePreferencesRepository
 import com.example.ensayo.testing.FakeSyncRepository
 import com.example.ensayo.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -26,11 +28,12 @@ class CuentaViewModelTest {
 
     private val auth = FakeAuthRepository()
     private val sync = FakeSyncRepository()
+    private val preferences = FakePreferencesRepository()
     private lateinit var viewModel: CuentaViewModel
 
     @Before
     fun setUp() {
-        viewModel = CuentaViewModel(auth, sync)
+        viewModel = CuentaViewModel(auth, sync, preferences)
     }
 
     private fun TestScope.startCollecting() {
@@ -116,5 +119,20 @@ class CuentaViewModelTest {
 
         assertEquals("Sin conexión con el servidor", viewModel.uiState.value.syncMessage)
         assertNull(viewModel.uiState.value.lastSync)
+    }
+
+    @Test
+    fun `el tema empieza en Sistema`() = runTest {
+        startCollecting()
+        assertEquals(ThemeMode.SYSTEM, viewModel.uiState.value.themeMode)
+    }
+
+    @Test
+    fun `elegir Oscuro lo guarda y se refleja en la pantalla`() = runTest {
+        startCollecting()
+
+        viewModel.onThemeModeChange(ThemeMode.DARK)
+
+        assertEquals(ThemeMode.DARK, viewModel.uiState.value.themeMode)
     }
 }

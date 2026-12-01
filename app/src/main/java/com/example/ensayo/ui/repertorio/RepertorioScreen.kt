@@ -1,5 +1,6 @@
 package com.example.ensayo.ui.repertorio
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,23 +9,33 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.ensayo.R
+import com.example.ensayo.domain.model.Song
 
 @Composable
 fun RepertorioScreen(
@@ -39,15 +50,17 @@ fun RepertorioScreen(
             uiState = uiState,
             onQueryChange = viewModel::onQueryChange,
             onKeySelected = viewModel::onKeySelected,
+            onToggleOnlyFavorites = viewModel::onToggleOnlyFavorites,
+            onToggleFavorite = viewModel::onToggleFavorite,
             onSongClick = onSongClick,
             modifier = Modifier.fillMaxSize()
         )
         ExtendedFloatingActionButton(
             onClick = onAddClick,
+            icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
+            text = { Text("Nueva") },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
-        ) {
-            Text("+ Nueva")
-        }
+        )
     }
 }
 
@@ -56,6 +69,8 @@ fun RepertorioContent(
     uiState: RepertorioUiState,
     onQueryChange: (String) -> Unit,
     onKeySelected: (String) -> Unit,
+    onToggleOnlyFavorites: () -> Unit,
+    onToggleFavorite: (String) -> Unit,
     onSongClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -69,6 +84,8 @@ fun RepertorioContent(
             state = uiState,
             onQueryChange = onQueryChange,
             onKeySelected = onKeySelected,
+            onToggleOnlyFavorites = onToggleOnlyFavorites,
+            onToggleFavorite = onToggleFavorite,
             onSongClick = onSongClick,
             modifier = modifier
         )
@@ -80,6 +97,8 @@ private fun SongList(
     state: RepertorioUiState.Success,
     onQueryChange: (String) -> Unit,
     onKeySelected: (String) -> Unit,
+    onToggleOnlyFavorites: () -> Unit,
+    onToggleFavorite: (String) -> Unit,
     onSongClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -87,14 +106,34 @@ private fun SongList(
         OutlinedTextField(
             value = state.query,
             onValueChange = onQueryChange,
-            label = { Text("Buscar por título o artista") },
+            placeholder = { Text("Busca por título o artista") },
+            leadingIcon = {
+                Icon(painterResource(R.drawable.ic_search), contentDescription = null)
+            },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth().padding(16.dp)
+            shape = RoundedCornerShape(28.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp)
         )
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            item {
+                FilterChip(
+                    selected = state.onlyFavorites,
+                    onClick = onToggleOnlyFavorites,
+                    label = { Text("Favoritas") },
+                    leadingIcon = {
+                        Icon(
+                            painterResource(R.drawable.ic_star),
+                            contentDescription = null,
+                            modifier = Modifier.size(FilterChipDefaults.IconSize)
+                        )
+                    }
+                )
+            }
             items(state.availableKeys) { key ->
                 FilterChip(
                     selected = key == state.selectedKey,
@@ -106,19 +145,120 @@ private fun SongList(
         if (state.songs.isEmpty()) {
             CenteredText("Sin resultados")
         } else {
-            LazyColumn(Modifier.fillMaxSize()) {
-                items(state.songs, key = { it.id }) { song ->
-                    ListItem(
-                        headlineContent = { Text(song.title) },
-                        supportingContent = { Text(song.artist) },
-                        trailingContent = { Text(song.musicalKey) },
-                        modifier = Modifier.clickable { onSongClick(song.id) }
-                    )
-                    HorizontalDivider()
+            // Espacio abajo para que el botón "Nueva" no tape la última canción
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(top = 8.dp, bottom = 88.dp)
+            ) {
+                if (state.showFavoritesSection) {
+                    val favorites = state.songs.filter { it.id in state.favoriteIds }
+                    item(key = "header-favorites") { SectionHeader("Favoritas") }
+                    songItems(favorites, "fav", state, onToggleFavorite, onSongClick)
+                    item(key = "header-all") { SectionHeader("Todas las canciones") }
                 }
+                songItems(state.songs, "all", state, onToggleFavorite, onSongClick)
             }
         }
     }
+}
+
+// Una canción puede salir dos veces (en Favoritas y en Todas): el prefijo hace única cada clave
+private fun LazyListScope.songItems(
+    songs: List<Song>,
+    prefix: String,
+    state: RepertorioUiState.Success,
+    onToggleFavorite: (String) -> Unit,
+    onSongClick: (String) -> Unit
+) {
+    items(songs, key = { "$prefix-${it.id}" }) { song ->
+        SongRow(
+            song = song,
+            isFavorite = song.id in state.favoriteIds,
+            onClick = { onSongClick(song.id) },
+            onToggleFavorite = { onToggleFavorite(song.id) }
+        )
+    }
+}
+
+@Composable
+private fun SongRow(
+    song: Song,
+    isFavorite: Boolean,
+    onClick: () -> Unit,
+    onToggleFavorite: () -> Unit
+) {
+    ListItem(
+        leadingContent = { KeyBadge(song.musicalKey) },
+        headlineContent = {
+            Text(
+                song.title,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
+        supportingContent = {
+            Column {
+                if (song.artist.isNotBlank()) Text(song.artist, maxLines = 1)
+                song.bpm?.let { InfoChip("$it BPM") }
+            }
+        },
+        trailingContent = {
+            IconButton(onClick = onToggleFavorite) {
+                if (isFavorite) {
+                    Icon(
+                        painterResource(R.drawable.ic_star),
+                        contentDescription = "Quitar de favoritas",
+                        tint = MaterialTheme.colorScheme.secondary
+                    )
+                } else {
+                    Icon(painterResource(R.drawable.ic_star_border), "Marcar como favorita")
+                }
+            }
+        },
+        modifier = Modifier.clickable(onClick = onClick)
+    )
+}
+
+// El "cuadrado de color" con el tono, en lugar de la carátula del disco
+@Composable
+private fun KeyBadge(musicalKey: String) {
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(12.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            musicalKey,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun InfoChip(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier
+            .padding(top = 4.dp)
+            .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(50))
+            .padding(horizontal = 8.dp, vertical = 2.dp)
+    )
+}
+
+@Composable
+private fun SectionHeader(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp)
+    )
 }
 
 @Composable

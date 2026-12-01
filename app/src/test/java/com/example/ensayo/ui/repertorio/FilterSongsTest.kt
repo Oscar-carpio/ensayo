@@ -42,4 +42,16 @@ class FilterSongsTest {
     fun `devuelve lista vacia si nada coincide`() {
         assertEquals(emptyList<Song>(), filterSongs(songs, query = "xyz", key = null))
     }
+
+    @Test
+    fun `solo favoritas deja las que estan en el conjunto`() {
+        val result = filterSongs(
+            songs,
+            query = "",
+            key = null,
+            onlyFavorites = true,
+            favoriteIds = setOf(vision.id)
+        )
+        assertEquals(listOf(vision), result)
+    }
 }

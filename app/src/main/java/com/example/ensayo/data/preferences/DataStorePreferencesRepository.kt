@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.example.ensayo.domain.chordpro.Notation
 import com.example.ensayo.domain.repository.PreferencesRepository
 import java.io.IOException
@@ -27,6 +28,9 @@ class DataStorePreferencesRepository @Inject constructor(
     override val notation: Flow<Notation> = safeData
         .map { prefs -> prefs[NOTATION].toNotation() }
 
+    override val favoriteSongIds: Flow<Set<String>> = safeData
+        .map { prefs -> prefs[FAVORITES] ?: emptySet() }
+
     override suspend fun setFontSize(size: Int) {
         val clamped = size.coerceIn(
             PreferencesRepository.MIN_FONT_SIZE,
@@ -39,11 +43,20 @@ class DataStorePreferencesRepository @Inject constructor(
         dataStore.edit { prefs -> prefs[NOTATION] = notation.name }
     }
 
+    // Si ya era favorita la quita; si no, la añade
+    override suspend fun toggleFavorite(songId: String) {
+        dataStore.edit { prefs ->
+            val current = prefs[FAVORITES] ?: emptySet()
+            prefs[FAVORITES] = if (songId in current) current - songId else current + songId
+        }
+    }
+
     private fun String?.toNotation(): Notation =
         Notation.entries.firstOrNull { it.name == this } ?: Notation.AMERICAN
 
     private companion object {
         val FONT_SIZE = intPreferencesKey("font_size")
         val NOTATION = stringPreferencesKey("notation")
+        val FAVORITES = stringSetPreferencesKey("favorite_song_ids")
     }
 }

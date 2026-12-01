@@ -2,6 +2,7 @@ package com.example.ensayo.ui.repertorio
 
 import com.example.ensayo.domain.model.Song
 import com.example.ensayo.domain.repository.SongRepository
+import com.example.ensayo.testing.FakePreferencesRepository
 import com.example.ensayo.testing.FakeSongRepository
 import com.example.ensayo.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -12,7 +13,9 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -24,6 +27,7 @@ class RepertorioViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val repository = FakeSongRepository()
+    private val preferences = FakePreferencesRepository()
     private lateinit var viewModel: RepertorioViewModel
 
     private val amazing = Song(
@@ -36,7 +40,7 @@ class RepertorioViewModelTest {
 
     @Before
     fun setUp() {
-        viewModel = RepertorioViewModel(repository)
+        viewModel = RepertorioViewModel(repository, preferences)
     }
 
     // stateIn(WhileSubscribed) solo trabaja si alguien escucha: simulamos la pantalla
@@ -101,8 +105,43 @@ class RepertorioViewModelTest {
                 throw IllegalStateException("Disco lleno")
             }
         }
-        viewModel = RepertorioViewModel(failing)
+        viewModel = RepertorioViewModel(failing, preferences)
         startCollecting()
         assertEquals(RepertorioUiState.Error("Disco lleno"), viewModel.uiState.value)
+    }
+
+    @Test
+    fun `marcar una favorita la guarda y muestra la seccion`() = runTest {
+        repository.emit(listOf(amazing, holy))
+        startCollecting()
+
+        viewModel.onToggleFavorite(holy.id)
+
+        assertEquals(setOf(holy.id), successState().favoriteIds)
+        assertTrue(successState().showFavoritesSection)
+    }
+
+    @Test
+    fun `el filtro Favoritas deja solo las marcadas`() = runTest {
+        repository.emit(listOf(amazing, holy))
+        startCollecting()
+        viewModel.onToggleFavorite(amazing.id)
+
+        viewModel.onToggleOnlyFavorites()
+
+        assertEquals(listOf(amazing), successState().songs)
+        assertFalse(successState().showFavoritesSection)
+    }
+
+    @Test
+    fun `desmarcar una favorita la quita`() = runTest {
+        repository.emit(listOf(amazing, holy))
+        startCollecting()
+        viewModel.onToggleFavorite(amazing.id)
+
+        viewModel.onToggleFavorite(amazing.id)
+
+        assertTrue(successState().favoriteIds.isEmpty())
+        assertFalse(successState().showFavoritesSection)
     }
 }

@@ -3,14 +3,18 @@ package com.example.ensayo.ui.setlists
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,10 +25,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.ensayo.R
 import com.example.ensayo.domain.model.Setlist
 
 @Composable
@@ -34,23 +40,26 @@ fun SetlistsScreen(
     viewModel: SetlistsViewModel = hiltViewModel()
 ) {
     val setlists by viewModel.setlists.collectAsStateWithLifecycle()
+    val query by viewModel.query.collectAsStateWithLifecycle()
     var showDialog by rememberSaveable { mutableStateOf(false) }
 
     Box(modifier = modifier.fillMaxSize()) {
         SetlistsContent(
             setlists = setlists,
+            query = query,
+            onQueryChange = viewModel::onQueryChange,
             onSetlistClick = onSetlistClick,
             onDelete = viewModel::delete,
             modifier = Modifier.fillMaxSize()
         )
         ExtendedFloatingActionButton(
             onClick = { showDialog = true },
+            icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
+            text = { Text("Nuevo") },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(16.dp)
-        ) {
-            Text("+ Nuevo")
-        }
+        )
     }
 
     if (showDialog) {
@@ -67,32 +76,75 @@ fun SetlistsScreen(
 @Composable
 fun SetlistsContent(
     setlists: List<Setlist>,
+    query: String,
+    onQueryChange: (String) -> Unit,
     onSetlistClick: (String) -> Unit,
     onDelete: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    if (setlists.isEmpty()) {
-        Box(modifier = modifier, contentAlignment = Alignment.Center) {
-            Text(
-                text = "Todavía no hay setlists.\nCrea uno con «+ Nuevo».",
-                textAlign = TextAlign.Center
+    Column(modifier = modifier) {
+        Text(
+            "Setlists",
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)
+        )
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            placeholder = { Text("Busca un setlist") },
+            leadingIcon = {
+                Icon(painterResource(R.drawable.ic_search), contentDescription = null)
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(28.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+        )
+        when {
+            setlists.isNotEmpty() -> SetlistList(setlists, onSetlistClick, onDelete)
+            query.isBlank() -> CenteredMessage("Todavía no hay setlists.\nCrea uno con «Nuevo».")
+            else -> CenteredMessage("Ningún setlist coincide con «$query».")
+        }
+    }
+}
+
+@Composable
+private fun SetlistList(
+    setlists: List<Setlist>,
+    onSetlistClick: (String) -> Unit,
+    onDelete: (String) -> Unit
+) {
+    // 88 dp abajo para que el botón «Nuevo» no tape el último setlist
+    LazyColumn(contentPadding = PaddingValues(bottom = 88.dp)) {
+        items(setlists, key = { it.id }) { setlist ->
+            ListItem(
+                headlineContent = { Text(setlist.name) },
+                leadingContent = {
+                    Icon(
+                        painterResource(R.drawable.ic_queue_music),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                },
+                trailingContent = {
+                    TextButton(onClick = { onDelete(setlist.id) }) { Text("Borrar") }
+                },
+                modifier = Modifier.clickable { onSetlistClick(setlist.id) }
             )
         }
-    } else {
-        LazyColumn(modifier = modifier) {
-            items(setlists, key = { it.id }) { setlist ->
-                Column {
-                    ListItem(
-                        headlineContent = { Text(setlist.name) },
-                        trailingContent = {
-                            TextButton(onClick = { onDelete(setlist.id) }) { Text("Borrar") }
-                        },
-                        modifier = Modifier.clickable { onSetlistClick(setlist.id) }
-                    )
-                    HorizontalDivider()
-                }
-            }
-        }
+    }
+}
+
+@Composable
+private fun CenteredMessage(text: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(32.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text = text, textAlign = TextAlign.Center)
     }
 }
 

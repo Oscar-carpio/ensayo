@@ -6,8 +6,11 @@ import com.example.ensayo.domain.model.Setlist
 import com.example.ensayo.domain.repository.SetlistRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -15,11 +18,23 @@ import kotlinx.coroutines.launch
 class SetlistsViewModel @Inject constructor(private val repository: SetlistRepository) :
     ViewModel() {
 
-    val setlists: StateFlow<List<Setlist>> = repository.observeSetlists().stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = emptyList()
-    )
+    private val _query = MutableStateFlow("")
+    val query: StateFlow<String> = _query.asStateFlow()
+
+    // Cada vez que cambian los setlists o lo que escribes, se vuelve a filtrar
+    val setlists: StateFlow<List<Setlist>> = combine(
+        repository.observeSetlists(),
+        _query
+    ) { all, text -> filterSetlists(all, text) }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList()
+        )
+
+    fun onQueryChange(text: String) {
+        _query.value = text
+    }
 
     fun create(name: String) {
         val trimmed = name.trim()
@@ -30,4 +45,11 @@ class SetlistsViewModel @Inject constructor(private val repository: SetlistRepos
     fun delete(id: String) {
         viewModelScope.launch { repository.delete(id) }
     }
+}
+
+// Función pura (sin Android ni corrutinas): fácil de testear
+internal fun filterSetlists(setlists: List<Setlist>, query: String): List<Setlist> {
+    val text = query.trim()
+    if (text.isEmpty()) return setlists
+    return setlists.filter { it.name.contains(text, ignoreCase = true) }
 }

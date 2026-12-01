@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.example.ensayo.domain.chordpro.Notation
+import com.example.ensayo.domain.chordpro.Transposer
+import com.example.ensayo.domain.chordpro.extractChords
 import com.example.ensayo.domain.chordpro.renderChordPro
 import com.example.ensayo.domain.chordpro.renderKey
 import com.example.ensayo.domain.repository.PreferencesRepository
@@ -42,7 +44,8 @@ class CancionViewModel @Inject constructor(
                 lines = renderChordPro(song.content, steps, notation),
                 semitones = steps,
                 displayKey = renderKey(song.musicalKey, steps, notation),
-                notation = notation
+                notation = notation,
+                chords = extractChords(Transposer.transposeChordPro(song.content, steps))
             )
         }
     }.stateIn(

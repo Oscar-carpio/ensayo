@@ -18,6 +18,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.ensayo.R
+import com.example.ensayo.ui.acordes.AcordesScreen
 import com.example.ensayo.ui.cancion.CancionScreen
 import com.example.ensayo.ui.cuenta.CuentaScreen
 import com.example.ensayo.ui.directo.DirectoScreen
@@ -46,6 +47,9 @@ data class EditorRoute(val id: String? = null)
 data class DirectoRoute(val id: String, val semitones: Int = 0, val setlistId: String? = null)
 
 @Serializable
+object AcordesRoute
+
+@Serializable
 object CuentaRoute
 
 @Composable
@@ -55,13 +59,14 @@ fun EnsayoNavHost(modifier: Modifier = Modifier) {
     val destination = backStackEntry?.destination
     val onRepertorio = destination?.hasRoute(RepertorioRoute::class) == true
     val onSetlists = destination?.hasRoute(SetlistsRoute::class) == true
+    val onAcordes = destination?.hasRoute(AcordesRoute::class) == true
     val onCuenta = destination?.hasRoute(CuentaRoute::class) == true
 
     Scaffold(
         modifier = modifier,
         bottomBar = {
             // La barra solo se ve en las pantallas principales, no en ficha, editor ni directo
-            if (onRepertorio || onSetlists || onCuenta) {
+            if (onRepertorio || onSetlists || onAcordes || onCuenta) {
                 NavigationBar {
                     NavigationBarItem(
                         selected = onRepertorio,
@@ -74,6 +79,12 @@ fun EnsayoNavHost(modifier: Modifier = Modifier) {
                         onClick = { navController.navigateToTab(SetlistsRoute) },
                         icon = { Icon(painterResource(R.drawable.ic_queue_music), null) },
                         label = { Text("Setlists") }
+                    )
+                    NavigationBarItem(
+                        selected = onAcordes,
+                        onClick = { navController.navigateToTab(AcordesRoute) },
+                        icon = { Icon(painterResource(R.drawable.ic_grid_view), null) },
+                        label = { Text("Acordes") }
                     )
                     NavigationBarItem(
                         selected = onCuenta,
@@ -124,6 +135,9 @@ fun EnsayoNavHost(modifier: Modifier = Modifier) {
             }
             composable<DirectoRoute> {
                 DirectoScreen(onExit = { navController.popBackStack() })
+            }
+            composable<AcordesRoute> {
+                AcordesScreen()
             }
             composable<CuentaRoute> {
                 CuentaScreen()

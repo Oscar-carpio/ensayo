@@ -1,5 +1,6 @@
 package com.example.ensayo.ui.cancion
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -19,6 +21,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,6 +30,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -36,7 +43,10 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ensayo.R
+import com.example.ensayo.domain.chordpro.ChordNotation
 import com.example.ensayo.domain.chordpro.Notation
+import com.example.ensayo.domain.chords.ChordLibrary
+import com.example.ensayo.ui.acordes.ChordCard
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -138,6 +148,14 @@ private fun SongSheet(
         "Tono: ${state.displayKey} ($shift)"
     }
     val notationLabel = if (state.notation == Notation.LATIN) "Ver C-D-E" else "Ver Do-Re-Mi"
+    var showChords by rememberSaveable { mutableStateOf(false) }
+    if (showChords) {
+        SongChordsSheet(
+            chords = state.chords,
+            notation = state.notation,
+            onDismiss = { showChords = false }
+        )
+    }
     LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
         item {
             Column {
@@ -156,14 +174,28 @@ private fun SongSheet(
                     }
                     TextButton(onClick = onToggleNotation) { Text(notationLabel) }
                 }
-                Button(onClick = onLiveMode, modifier = Modifier.padding(top = 8.dp)) {
-                    Icon(
-                        painterResource(R.drawable.ic_play_arrow),
-                        contentDescription = null,
-                        modifier = Modifier.size(ButtonDefaults.IconSize)
-                    )
-                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                    Text("Modo directo")
+                Row(
+                    modifier = Modifier.padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(onClick = onLiveMode) {
+                        Icon(
+                            painterResource(R.drawable.ic_play_arrow),
+                            contentDescription = null,
+                            modifier = Modifier.size(ButtonDefaults.IconSize)
+                        )
+                        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                        Text("Modo directo")
+                    }
+                    OutlinedButton(onClick = { showChords = true }) {
+                        Icon(
+                            painterResource(R.drawable.ic_grid_view),
+                            contentDescription = null,
+                            modifier = Modifier.size(ButtonDefaults.IconSize)
+                        )
+                        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                        Text("Acordes")
+                    }
                 }
                 Spacer(Modifier.height(16.dp))
             }
@@ -190,5 +222,33 @@ private fun SongSheet(
                 }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SongChordsSheet(chords: List<String>, notation: Notation, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Text(
+            "Acordes de la canción",
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(horizontal = 24.dp)
+        )
+        if (chords.isEmpty()) {
+            Text("Esta canción todavía no tiene acordes.", Modifier.padding(24.dp))
+        }
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(chords) { chord ->
+                ChordCard(
+                    name = ChordNotation.convertChord(chord, notation),
+                    shape = ChordLibrary.find(chord),
+                    modifier = Modifier.width(120.dp)
+                )
+            }
+        }
+        Spacer(Modifier.height(24.dp))
     }
 }

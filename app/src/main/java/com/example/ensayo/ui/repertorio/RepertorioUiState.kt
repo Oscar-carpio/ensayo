@@ -1,6 +1,7 @@
 package com.example.ensayo.ui.repertorio
 
 import com.example.ensayo.domain.model.Song
+import com.example.ensayo.domain.search.SongSort
 
 sealed interface RepertorioUiState {
     data object Loading : RepertorioUiState
@@ -11,7 +12,10 @@ sealed interface RepertorioUiState {
         val selectedKey: String? = null,
         val availableKeys: List<String> = emptyList(),
         val favoriteIds: Set<String> = emptySet(),
-        val onlyFavorites: Boolean = false
+        val onlyFavorites: Boolean = false,
+        val sort: SongSort = SongSort.TITLE_ASC,
+        // id de canción -> línea de la letra donde está lo buscado
+        val snippets: Map<String, String> = emptyMap()
     ) : RepertorioUiState {
         // Sin búsqueda ni filtros, las favoritas salen en su propia sección arriba
         val showFavoritesSection: Boolean

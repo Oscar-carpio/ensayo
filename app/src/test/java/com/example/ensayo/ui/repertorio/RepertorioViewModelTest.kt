@@ -2,6 +2,7 @@ package com.example.ensayo.ui.repertorio
 
 import com.example.ensayo.domain.model.Song
 import com.example.ensayo.domain.repository.SongRepository
+import com.example.ensayo.domain.search.SongSort
 import com.example.ensayo.testing.FakePreferencesRepository
 import com.example.ensayo.testing.FakeSongRepository
 import com.example.ensayo.testing.MainDispatcherRule
@@ -143,5 +144,34 @@ class RepertorioViewModelTest {
 
         assertTrue(successState().favoriteIds.isEmpty())
         assertFalse(successState().showFavoritesSection)
+    }
+
+    @Test
+    fun `buscar por la letra muestra la línea encontrada`() = runTest {
+        val withLyrics = holy.copy(content = "[D]Holy, holy, [G]holy, Lord God Al[D]mighty")
+        repository.emit(listOf(amazing, withLyrics))
+        startCollecting()
+
+        viewModel.onQueryChange("almighty")
+
+        assertEquals(listOf(withLyrics), successState().songs)
+        assertEquals("Holy, holy, holy, Lord God Almighty", successState().snippets[withLyrics.id])
+    }
+
+    @Test
+    fun `el orden va de A-Z a Z-A, Recientes y vuelta a empezar`() = runTest {
+        repository.emit(listOf(amazing, holy))
+        startCollecting()
+        assertEquals(SongSort.TITLE_ASC, successState().sort)
+
+        viewModel.onCycleSort()
+        assertEquals(SongSort.TITLE_DESC, successState().sort)
+        assertEquals(listOf(holy, amazing), successState().songs)
+
+        viewModel.onCycleSort()
+        assertEquals(SongSort.RECENT, successState().sort)
+
+        viewModel.onCycleSort()
+        assertEquals(SongSort.TITLE_ASC, successState().sort)
     }
 }

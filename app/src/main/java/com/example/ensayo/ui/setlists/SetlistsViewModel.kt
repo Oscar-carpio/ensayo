@@ -1,10 +1,15 @@
 package com.example.ensayo.ui.setlists
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.ensayo.data.share.InvalidSetlistFileException
+import com.example.ensayo.data.share.SetlistFileCodec
+import com.example.ensayo.data.share.SetlistTransfer
 import com.example.ensayo.domain.model.Setlist
 import com.example.ensayo.domain.repository.SetlistRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -15,8 +20,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 @HiltViewModel
-class SetlistsViewModel @Inject constructor(private val repository: SetlistRepository) :
-    ViewModel() {
+class SetlistsViewModel @Inject constructor(
+    private val repository: SetlistRepository,
+    private val transfer: SetlistTransfer
+) : ViewModel() {
 
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
@@ -45,6 +52,28 @@ class SetlistsViewModel @Inject constructor(private val repository: SetlistRepos
 
     fun delete(id: String) {
         viewModelScope.launch { repository.delete(id) }
+    }
+
+    // Mensaje que se enseña al terminar de importar (null = no hay diálogo)
+    private val _importMessage = MutableStateFlow<String?>(null)
+    val importMessage: StateFlow<String?> = _importMessage.asStateFlow()
+
+    fun importFile(uri: Uri) {
+        viewModelScope.launch {
+            _importMessage.value = try {
+                SetlistFileCodec.summary(transfer.importFile(uri))
+            } catch (e: InvalidSetlistFileException) {
+                e.message
+            } catch (e: IOException) {
+                "No se pudo leer el archivo."
+            } catch (e: SecurityException) {
+                "Ensayo no tiene permiso para abrir ese archivo."
+            }
+        }
+    }
+
+    fun dismissImportMessage() {
+        _importMessage.value = null
     }
 }
 

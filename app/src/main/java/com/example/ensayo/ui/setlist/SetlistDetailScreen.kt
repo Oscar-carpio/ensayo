@@ -44,6 +44,8 @@ import com.example.ensayo.R
 import com.example.ensayo.domain.chordpro.Transposer
 import com.example.ensayo.domain.model.SetlistItem
 import com.example.ensayo.domain.model.Song
+import com.example.ensayo.domain.util.EventDates
+import com.example.ensayo.ui.components.EventDatePickerDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,13 +58,24 @@ fun SetlistDetailScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
+    var showDatePicker by rememberSaveable { mutableStateOf(false) }
     val success = uiState as? SetlistDetailUiState.Success
 
     Scaffold(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text(success?.setlist?.name ?: "") },
+                title = {
+                    Column {
+                        Text(success?.setlist?.name ?: "")
+                        success?.setlist?.date?.let { date ->
+                            Text(
+                                EventDates.format(date),
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -74,6 +87,11 @@ fun SetlistDetailScreen(
                     }
                 },
                 actions = {
+                    if (success != null) {
+                        IconButton(onClick = { showDatePicker = true }) {
+                            Icon(painterResource(R.drawable.ic_event), "Cambiar fecha")
+                        }
+                    }
                     if (success != null && success.items.isNotEmpty()) {
                         val firstId = success.items.first().song.id
                         TextButton(onClick = { onLiveMode(success.setlist.id, firstId) }) {
@@ -104,6 +122,24 @@ fun SetlistDetailScreen(
             onMoveUp = viewModel::moveUp,
             onMoveDown = viewModel::moveDown,
             modifier = Modifier.padding(innerPadding)
+        )
+    }
+
+    if (showDatePicker && success != null) {
+        EventDatePickerDialog(
+            initialMillis = success.setlist.date,
+            onConfirm = { millis ->
+                viewModel.setDate(millis)
+                showDatePicker = false
+            },
+            onDismiss = { showDatePicker = false },
+            // Solo ofrecemos "Quitar fecha" si ya tiene una
+            onClear = success.setlist.date?.let {
+                {
+                    viewModel.setDate(null)
+                    showDatePicker = false
+                }
+            }
         )
     }
 

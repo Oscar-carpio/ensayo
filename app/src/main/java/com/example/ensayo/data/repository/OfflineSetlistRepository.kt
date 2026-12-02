@@ -5,6 +5,7 @@ import com.example.ensayo.data.local.SetlistEntity
 import com.example.ensayo.data.local.SetlistSongEntity
 import com.example.ensayo.domain.model.Setlist
 import com.example.ensayo.domain.model.SetlistItem
+import com.example.ensayo.domain.model.UpcomingEvent
 import com.example.ensayo.domain.repository.SetlistRepository
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
@@ -28,6 +29,11 @@ class OfflineSetlistRepository @Inject constructor(private val dao: SetlistDao) 
                     semitones = row.semitones
                 )
             }
+        }
+
+    override fun observeUpcoming(from: Long): Flow<List<UpcomingEvent>> =
+        dao.observeUpcoming(from).map { rows ->
+            rows.map { UpcomingEvent(setlist = it.setlist.toDomain(), songCount = it.songCount) }
         }
 
     override suspend fun save(setlist: Setlist) {

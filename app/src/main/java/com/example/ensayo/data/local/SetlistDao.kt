@@ -12,6 +12,21 @@ interface SetlistDao {
     @Query("SELECT * FROM setlists WHERE deleted = 0 ORDER BY updatedAt DESC")
     fun observeAll(): Flow<List<SetlistEntity>>
 
+    // Setlists con fecha desde :from (hoy), el más cercano primero, con su nº de canciones
+    @Query(
+        """
+        SELECT setlists.*, (
+            SELECT COUNT(*) FROM setlist_songs
+            INNER JOIN songs ON songs.id = setlist_songs.songId
+            WHERE setlist_songs.setlistId = setlists.id AND songs.deleted = 0
+        ) AS songCount
+        FROM setlists
+        WHERE deleted = 0 AND date IS NOT NULL AND date >= :from
+        ORDER BY date
+        """
+    )
+    fun observeUpcoming(from: Long): Flow<List<SetlistWithCount>>
+
     @Query("SELECT * FROM setlists WHERE id = :id")
     fun observeById(id: String): Flow<SetlistEntity?>
 

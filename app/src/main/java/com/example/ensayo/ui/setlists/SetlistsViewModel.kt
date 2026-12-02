@@ -36,10 +36,11 @@ class SetlistsViewModel @Inject constructor(private val repository: SetlistRepos
         _query.value = text
     }
 
-    fun create(name: String) {
+    // date = null si no se eligió fecha
+    fun create(name: String, date: Long? = null) {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return
-        viewModelScope.launch { repository.save(Setlist(name = trimmed)) }
+        viewModelScope.launch { repository.save(Setlist(name = trimmed, date = date)) }
     }
 
     fun delete(id: String) {

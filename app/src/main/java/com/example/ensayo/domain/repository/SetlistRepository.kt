@@ -2,6 +2,7 @@ package com.example.ensayo.domain.repository
 
 import com.example.ensayo.domain.model.Setlist
 import com.example.ensayo.domain.model.SetlistItem
+import com.example.ensayo.domain.model.UpcomingEvent
 import kotlinx.coroutines.flow.Flow
 
 interface SetlistRepository {
@@ -10,6 +11,9 @@ interface SetlistRepository {
     fun observeSetlist(id: String): Flow<Setlist?>
 
     fun observeItems(setlistId: String): Flow<List<SetlistItem>>
+
+    // Eventos de hoy en adelante (from = hoy a medianoche, en milisegundos)
+    fun observeUpcoming(from: Long): Flow<List<UpcomingEvent>>
 
     suspend fun save(setlist: Setlist)
 

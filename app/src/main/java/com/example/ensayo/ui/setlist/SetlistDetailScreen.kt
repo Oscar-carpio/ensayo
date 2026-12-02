@@ -1,5 +1,10 @@
 package com.example.ensayo.ui.setlist
 
+import android.content.ClipData
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,12 +34,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -60,6 +67,18 @@ fun SetlistDetailScreen(
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     val success = uiState as? SetlistDetailUiState.Success
+    val context = LocalContext.current
+
+    // Escucha los eventos de compartir mientras la pantalla está abierta
+    LaunchedEffect(Unit) {
+        viewModel.shareEvents.collect { event ->
+            when (event) {
+                is ShareEvent.Ready -> shareSetlistFile(context, event.uri)
+                ShareEvent.Failed ->
+                    Toast.makeText(context, "No se pudo exportar", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     Scaffold(
         modifier = modifier,
@@ -90,6 +109,9 @@ fun SetlistDetailScreen(
                     if (success != null) {
                         IconButton(onClick = { showDatePicker = true }) {
                             Icon(painterResource(R.drawable.ic_event), "Cambiar fecha")
+                        }
+                        IconButton(onClick = viewModel::export) {
+                            Icon(painterResource(R.drawable.ic_share), "Compartir setlist")
                         }
                     }
                     if (success != null && success.items.isNotEmpty()) {
@@ -248,4 +270,16 @@ private fun keyLabel(item: SetlistItem): String {
         item.semitones < 0 -> "Tono: $key (${item.semitones})"
         else -> "Tono: $key"
     }
+}
+
+// Abre el menú de compartir de Android (WhatsApp, Gmail, Drive...)
+private fun shareSetlistFile(context: Context, uri: Uri) {
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = "application/json"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        // Permiso temporal para que la otra app pueda leer el archivo
+        clipData = ClipData.newRawUri("", uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    context.startActivity(Intent.createChooser(send, "Compartir setlist"))
 }

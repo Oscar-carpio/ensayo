@@ -1,10 +1,13 @@
 package com.example.ensayo.ui.setlists
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +21,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -49,13 +53,21 @@ fun SetlistsScreen(
 ) {
     val setlists by viewModel.setlists.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
+    val importMessage by viewModel.importMessage.collectAsStateWithLifecycle()
     var showDialog by rememberSaveable { mutableStateOf(false) }
+
+    // Abre el selector de archivos del sistema. "*/*" porque WhatsApp y Drive
+    // no siempre marcan bien los .json; ya comprobamos nosotros el contenido.
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri -> uri?.let(viewModel::importFile) }
 
     Box(modifier = modifier.fillMaxSize()) {
         SetlistsContent(
             setlists = setlists,
             query = query,
             onQueryChange = viewModel::onQueryChange,
+            onImportClick = { importLauncher.launch(arrayOf("*/*")) },
             onSetlistClick = onSetlistClick,
             onDelete = viewModel::delete,
             modifier = Modifier.fillMaxSize()
@@ -79,6 +91,17 @@ fun SetlistsScreen(
             onDismiss = { showDialog = false }
         )
     }
+
+    importMessage?.let { message ->
+        AlertDialog(
+            onDismissRequest = viewModel::dismissImportMessage,
+            title = { Text("Importar setlist") },
+            text = { Text(message) },
+            confirmButton = {
+                TextButton(onClick = viewModel::dismissImportMessage) { Text("Aceptar") }
+            }
+        )
+    }
 }
 
 @Composable
@@ -86,16 +109,26 @@ fun SetlistsContent(
     setlists: List<Setlist>,
     query: String,
     onQueryChange: (String) -> Unit,
+    onImportClick: () -> Unit,
     onSetlistClick: (String) -> Unit,
     onDelete: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier) {
-        Text(
-            "Setlists",
-            style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)
-        )
+        // Título a la izquierda y botón Importar a la derecha
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 16.dp)
+        ) {
+            Text(
+                "Setlists",
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.weight(1f)
+            )
+            IconButton(onClick = onImportClick) {
+                Icon(painterResource(R.drawable.ic_file_open), "Importar setlist")
+            }
+        }
         OutlinedTextField(
             value = query,
             onValueChange = onQueryChange,

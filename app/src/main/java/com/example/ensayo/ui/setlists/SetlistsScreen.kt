@@ -1,20 +1,26 @@
 package com.example.ensayo.ui.setlists
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,6 +38,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ensayo.R
 import com.example.ensayo.domain.model.Setlist
+import com.example.ensayo.domain.util.EventDates
+import com.example.ensayo.ui.components.EventDatePickerDialog
 
 @Composable
 fun SetlistsScreen(
@@ -64,8 +72,8 @@ fun SetlistsScreen(
 
     if (showDialog) {
         NewSetlistDialog(
-            onConfirm = { name ->
-                viewModel.create(name)
+            onConfirm = { name, date ->
+                viewModel.create(name, date)
                 showDialog = false
             },
             onDismiss = { showDialog = false }
@@ -120,6 +128,8 @@ private fun SetlistList(
         items(setlists, key = { it.id }) { setlist ->
             ListItem(
                 headlineContent = { Text(setlist.name) },
+                // Si tiene fecha, la enseña debajo del nombre
+                supportingContent = { setlist.date?.let { Text(EventDates.format(it)) } },
                 leadingContent = {
                     Icon(
                         painterResource(R.drawable.ic_queue_music),
@@ -149,24 +159,47 @@ private fun CenteredMessage(text: String) {
 }
 
 @Composable
-private fun NewSetlistDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+private fun NewSetlistDialog(onConfirm: (String, Long?) -> Unit, onDismiss: () -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
+    var date by rememberSaveable { mutableStateOf<Long?>(null) }
+    var showDatePicker by rememberSaveable { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Nuevo setlist") },
         text = {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text("Nombre (ej. Culto domingo)") },
-                singleLine = true
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Nombre (ej. Concierto en la plaza)") },
+                    singleLine = true
+                )
+                OutlinedButton(onClick = { showDatePicker = true }) {
+                    Icon(
+                        painterResource(R.drawable.ic_event),
+                        contentDescription = null,
+                        modifier = Modifier.size(ButtonDefaults.IconSize)
+                    )
+                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                    Text(date?.let { EventDates.format(it) } ?: "Fecha (opcional)")
+                }
+            }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(name) }, enabled = name.isNotBlank()) {
+            TextButton(onClick = { onConfirm(name, date) }, enabled = name.isNotBlank()) {
                 Text("Crear")
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
     )
+    if (showDatePicker) {
+        EventDatePickerDialog(
+            initialMillis = date,
+            onConfirm = { picked ->
+                date = picked
+                showDatePicker = false
+            },
+            onDismiss = { showDatePicker = false }
+        )
+    }
 }

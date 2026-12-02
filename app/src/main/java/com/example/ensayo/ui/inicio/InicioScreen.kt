@@ -1,2 +1,265 @@
 package com.example.ensayo.ui.inicio
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.ensayo.domain.model.Song
+import com.example.ensayo.domain.model.UpcomingEvent
+import com.example.ensayo.domain.util.EventDates
+
+@Composable
+fun InicioScreen(
+    onEventClick: (String) -> Unit,
+    onSongClick: (String) -> Unit,
+    onGoToSetlists: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: InicioViewModel = hiltViewModel()
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    InicioContent(
+        state = state,
+        onEventClick = onEventClick,
+        onSongClick = onSongClick,
+        onGoToSetlists = onGoToSetlists,
+        modifier = modifier
+    )
+}
+
+@Composable
+fun InicioContent(
+    state: InicioUiState,
+    onEventClick: (String) -> Unit,
+    onSongClick: (String) -> Unit,
+    onGoToSetlists: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (state.isLoading) {
+        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        return
+    }
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            Text(state.greeting, style = MaterialTheme.typography.headlineMedium)
+            Text(
+                "${state.songCount} canciones en tu repertorio",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        SectionTitle("Próximo evento")
+        val next = state.nextEvent
+        if (next != null) {
+            NextEventCard(next, onClick = { onEventClick(next.setlist.id) })
+        } else {
+            NoEventsCard(onGoToSetlists)
+        }
+
+        if (state.laterEvents.isNotEmpty()) {
+            SectionTitle("Más adelante")
+            state.laterEvents.forEach { event ->
+                EventRow(event, onClick = { onEventClick(event.setlist.id) })
+            }
+        }
+
+        SectionTitle("Tus favoritas")
+        if (state.favorites.isEmpty()) {
+            Text(
+                "Marca canciones con la estrella en Repertorio y aparecerán aquí.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+        } else {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(state.favorites, key = { it.id }) { song ->
+                    FavoriteCard(song, onClick = { onSongClick(song.id) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 16.dp, top = 8.dp)
+    )
+}
+
+// La tarjeta grande del evento más cercano
+@Composable
+private fun NextEventCard(event: UpcomingEvent, onClick: () -> Unit) {
+    val date = event.setlist.date ?: return
+    Card(
+        onClick = onClick,
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+    ) {
+        Column(Modifier.padding(20.dp)) {
+            Text(
+                EventDates.relativeLabel(date),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.secondary
+            )
+            Text(
+                event.setlist.name,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                "${EventDates.format(date)} · ${songsLabel(event.songCount)}",
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+    }
+}
+
+@Composable
+private fun NoEventsCard(onGoToSetlists: () -> Unit) {
+    Card(
+        shape = RoundedCornerShape(24.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("No tienes eventos próximos.", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Ponle fecha a un setlist (un concierto, un ensayo, una boda...) " +
+                    "y aparecerá aquí.",
+                style = MaterialTheme.typography.bodyMedium
+            )
+            OutlinedButton(onClick = onGoToSetlists) { Text("Ir a Setlists") }
+        }
+    }
+}
+
+@Composable
+private fun EventRow(event: UpcomingEvent, onClick: () -> Unit) {
+    val date = event.setlist.date ?: return
+    Card(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+    ) {
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            DateBadge(date)
+            Column(Modifier.padding(start = 12.dp)) {
+                Text(event.setlist.name, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "${EventDates.relativeLabel(date)} · ${songsLabel(event.songCount)}",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+    }
+}
+
+// El "calendario" pequeño: día grande y mes debajo
+@Composable
+private fun DateBadge(millis: Long) {
+    Column(
+        modifier = Modifier
+            .size(48.dp)
+            .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(12.dp)),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            EventDates.dayOfMonth(millis),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSecondaryContainer
+        )
+        Text(
+            EventDates.monthShort(millis),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSecondaryContainer
+        )
+    }
+}
+
+@Composable
+private fun FavoriteCard(song: Song, onClick: () -> Unit) {
+    Card(onClick = onClick, shape = RoundedCornerShape(16.dp), modifier = Modifier.width(140.dp)) {
+        Column(Modifier.padding(12.dp)) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(
+                        MaterialTheme.colorScheme.primaryContainer,
+                        RoundedCornerShape(10.dp)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    song.musicalKey,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
+            Text(
+                song.title,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        }
+    }
+}
+
+private fun songsLabel(count: Int): String = if (count == 1) "1 canción" else "$count canciones"

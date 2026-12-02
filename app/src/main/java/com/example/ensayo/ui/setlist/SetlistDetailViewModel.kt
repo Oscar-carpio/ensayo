@@ -44,6 +44,12 @@ class SetlistDetailViewModel @Inject constructor(
         initialValue = SetlistDetailUiState.Loading
     )
 
+    // millis = null quita la fecha
+    fun setDate(millis: Long?) {
+        val current = (uiState.value as? SetlistDetailUiState.Success)?.setlist ?: return
+        viewModelScope.launch { setlistRepository.save(current.copy(date = millis)) }
+    }
+
     fun addSong(songId: String) {
         viewModelScope.launch { setlistRepository.addSong(setlistId, songId) }
     }

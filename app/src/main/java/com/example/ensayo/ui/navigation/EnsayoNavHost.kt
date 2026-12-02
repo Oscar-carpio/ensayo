@@ -23,10 +23,14 @@ import com.example.ensayo.ui.cancion.CancionScreen
 import com.example.ensayo.ui.cuenta.CuentaScreen
 import com.example.ensayo.ui.directo.DirectoScreen
 import com.example.ensayo.ui.editor.EditorScreen
+import com.example.ensayo.ui.inicio.InicioScreen
 import com.example.ensayo.ui.repertorio.RepertorioScreen
 import com.example.ensayo.ui.setlist.SetlistDetailScreen
 import com.example.ensayo.ui.setlists.SetlistsScreen
 import kotlinx.serialization.Serializable
+
+@Serializable
+object InicioRoute
 
 @Serializable
 object RepertorioRoute
@@ -57,6 +61,7 @@ fun EnsayoNavHost(modifier: Modifier = Modifier) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
+    val onInicio = destination?.hasRoute(InicioRoute::class) == true
     val onRepertorio = destination?.hasRoute(RepertorioRoute::class) == true
     val onSetlists = destination?.hasRoute(SetlistsRoute::class) == true
     val onAcordes = destination?.hasRoute(AcordesRoute::class) == true
@@ -66,8 +71,14 @@ fun EnsayoNavHost(modifier: Modifier = Modifier) {
         modifier = modifier,
         bottomBar = {
             // La barra solo se ve en las pantallas principales, no en ficha, editor ni directo
-            if (onRepertorio || onSetlists || onAcordes || onCuenta) {
+            if (onInicio || onRepertorio || onSetlists || onAcordes || onCuenta) {
                 NavigationBar {
+                    NavigationBarItem(
+                        selected = onInicio,
+                        onClick = { navController.navigateToTab(InicioRoute) },
+                        icon = { Icon(painterResource(R.drawable.ic_home), null) },
+                        label = { Text("Inicio") }
+                    )
                     NavigationBarItem(
                         selected = onRepertorio,
                         onClick = { navController.navigateToTab(RepertorioRoute) },
@@ -98,9 +109,16 @@ fun EnsayoNavHost(modifier: Modifier = Modifier) {
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = RepertorioRoute,
+            startDestination = InicioRoute,
             modifier = Modifier.padding(innerPadding)
         ) {
+            composable<InicioRoute> {
+                InicioScreen(
+                    onEventClick = { id -> navController.navigate(SetlistDetailRoute(id)) },
+                    onSongClick = { id -> navController.navigate(CancionRoute(id)) },
+                    onGoToSetlists = { navController.navigateToTab(SetlistsRoute) }
+                )
+            }
             composable<RepertorioRoute> {
                 RepertorioScreen(
                     onSongClick = { id -> navController.navigate(CancionRoute(id)) },

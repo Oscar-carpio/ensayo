@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.ensayo.domain.model.Song
 import com.example.ensayo.domain.repository.PreferencesRepository
 import com.example.ensayo.domain.repository.SongRepository
+import com.example.ensayo.domain.search.SongSearch
+import com.example.ensayo.domain.search.SongSort
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,33 +18,49 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// Todo lo que el usuario elige en la pantalla, junto en un solo objeto
+data class SongFilters(
+    val query: String = "",
+    val key: String? = null,
+    val onlyFavorites: Boolean = false,
+    val sort: SongSort = SongSort.TITLE_ASC
+)
+
 @HiltViewModel
 class RepertorioViewModel @Inject constructor(
     repository: SongRepository,
     private val preferences: PreferencesRepository
 ) : ViewModel() {
-    private val query = MutableStateFlow("")
-    private val selectedKey = MutableStateFlow<String?>(null)
-    private val onlyFavorites = MutableStateFlow(false)
+    private val filters = MutableStateFlow(SongFilters())
 
     val uiState: StateFlow<RepertorioUiState> =
         combine(
             repository.observeSongs(),
-            query,
-            selectedKey,
-            preferences.favoriteSongIds,
-            onlyFavorites
-        ) { songs, text, key, favorites, onlyFavs ->
+            filters,
+            preferences.favoriteSongIds
+        ) { songs, current, favorites ->
             if (songs.isEmpty()) {
                 RepertorioUiState.Empty
             } else {
+                val result = filterSongs(
+                    songs = songs,
+                    query = current.query,
+                    key = current.key,
+                    onlyFavorites = current.onlyFavorites,
+                    favoriteIds = favorites,
+                    sort = current.sort
+                )
                 RepertorioUiState.Success(
-                    songs = filterSongs(songs, text, key, onlyFavs, favorites),
-                    query = text,
-                    selectedKey = key,
+                    songs = result,
+                    query = current.query,
+                    selectedKey = current.key,
                     availableKeys = songs.map { it.musicalKey }.distinct().sorted(),
                     favoriteIds = favorites,
-                    onlyFavorites = onlyFavs
+                    onlyFavorites = current.onlyFavorites,
+                    sort = current.sort,
+                    snippets = result.mapNotNull { song ->
+                        SongSearch.lyricSnippet(song, current.query)?.let { song.id to it }
+                    }.toMap()
                 )
             }
         }
@@ -54,20 +72,27 @@ class RepertorioViewModel @Inject constructor(
             )
 
     fun onQueryChange(value: String) {
-        query.value = value
+        filters.update { it.copy(query = value) }
     }
 
     fun onKeySelected(key: String) {
-        selectedKey.value = if (selectedKey.value == key) null else key
+        filters.update { it.copy(key = if (it.key == key) null else key) }
     }
 
     fun onToggleOnlyFavorites() {
-        onlyFavorites.update { !it }
+        filters.update { it.copy(onlyFavorites = !it.onlyFavorites) }
+    }
+
+    // Cada toque pasa al siguiente orden: A-Z -> Z-A -> Recientes -> A-Z...
+    fun onCycleSort() {
+        filters.update { it.copy(sort = it.sort.next()) }
     }
 
     fun onToggleFavorite(songId: String) {
         viewModelScope.launch { preferences.toggleFavorite(songId) }
     }
+
+    private fun SongSort.next(): SongSort = SongSort.entries[(ordinal + 1) % SongSort.entries.size]
 }
 
 internal fun filterSongs(
@@ -75,12 +100,14 @@ internal fun filterSongs(
     query: String,
     key: String?,
     onlyFavorites: Boolean = false,
-    favoriteIds: Set<String> = emptySet()
-): List<Song> = songs.filter { song ->
-    val matchesQuery = query.isBlank() ||
-        song.title.contains(query, ignoreCase = true) ||
-        song.artist.contains(query, ignoreCase = true)
-    val matchesKey = key == null || song.musicalKey == key
-    val matchesFavorite = !onlyFavorites || song.id in favoriteIds
-    matchesQuery && matchesKey && matchesFavorite
+    favoriteIds: Set<String> = emptySet(),
+    sort: SongSort = SongSort.TITLE_ASC
+): List<Song> {
+    val filtered = songs.filter { song ->
+        val matchesQuery = SongSearch.matches(song, query)
+        val matchesKey = key == null || song.musicalKey == key
+        val matchesFavorite = !onlyFavorites || song.id in favoriteIds
+        matchesQuery && matchesKey && matchesFavorite
+    }
+    return SongSearch.sort(filtered, sort)
 }

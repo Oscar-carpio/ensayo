@@ -1,6 +1,7 @@
 package com.example.ensayo.ui.repertorio
 
 import com.example.ensayo.domain.model.Song
+import com.example.ensayo.domain.search.SongSort
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -14,8 +15,8 @@ class FilterSongsTest {
     private val songs = listOf(amazing, holy, vision)
 
     @Test
-    fun `sin filtros devuelve todas`() {
-        assertEquals(songs, filterSongs(songs, query = "", key = null))
+    fun `sin filtros devuelve todas ordenadas de la A a la Z`() {
+        assertEquals(listOf(amazing, vision, holy), filterSongs(songs, query = "", key = null))
     }
 
     @Test
@@ -53,5 +54,18 @@ class FilterSongsTest {
             favoriteIds = setOf(vision.id)
         )
         assertEquals(listOf(vision), result)
+    }
+
+    @Test
+    fun `busca tambien dentro de la letra`() {
+        val withLyrics = amazing.copy(content = "[G]Amazing [C]grace, how [G]sweet the sound")
+        val result = filterSongs(listOf(withLyrics, holy), query = "sweet", key = null)
+        assertEquals(listOf(withLyrics), result)
+    }
+
+    @Test
+    fun `aplica el orden elegido`() {
+        val result = filterSongs(songs, query = "", key = null, sort = SongSort.TITLE_DESC)
+        assertEquals(listOf(holy, vision, amazing), result)
     }
 }

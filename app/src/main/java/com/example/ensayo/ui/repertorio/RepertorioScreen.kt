@@ -30,12 +30,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ensayo.R
 import com.example.ensayo.domain.model.Song
+import com.example.ensayo.domain.search.SongSort
 
 @Composable
 fun RepertorioScreen(
@@ -52,6 +54,7 @@ fun RepertorioScreen(
             onKeySelected = viewModel::onKeySelected,
             onToggleOnlyFavorites = viewModel::onToggleOnlyFavorites,
             onToggleFavorite = viewModel::onToggleFavorite,
+            onCycleSort = viewModel::onCycleSort,
             onSongClick = onSongClick,
             modifier = Modifier.fillMaxSize()
         )
@@ -71,6 +74,7 @@ fun RepertorioContent(
     onKeySelected: (String) -> Unit,
     onToggleOnlyFavorites: () -> Unit,
     onToggleFavorite: (String) -> Unit,
+    onCycleSort: () -> Unit,
     onSongClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -86,6 +90,7 @@ fun RepertorioContent(
             onKeySelected = onKeySelected,
             onToggleOnlyFavorites = onToggleOnlyFavorites,
             onToggleFavorite = onToggleFavorite,
+            onCycleSort = onCycleSort,
             onSongClick = onSongClick,
             modifier = modifier
         )
@@ -99,6 +104,7 @@ private fun SongList(
     onKeySelected: (String) -> Unit,
     onToggleOnlyFavorites: () -> Unit,
     onToggleFavorite: (String) -> Unit,
+    onCycleSort: () -> Unit,
     onSongClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -106,7 +112,7 @@ private fun SongList(
         OutlinedTextField(
             value = state.query,
             onValueChange = onQueryChange,
-            placeholder = { Text("Busca por título o artista") },
+            placeholder = { Text("Busca por título, artista o letra") },
             leadingIcon = {
                 Icon(painterResource(R.drawable.ic_search), contentDescription = null)
             },
@@ -120,6 +126,21 @@ private fun SongList(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            item {
+                FilterChip(
+                    // Marcado cuando no es el orden normal (A-Z), para que se note
+                    selected = state.sort != SongSort.TITLE_ASC,
+                    onClick = onCycleSort,
+                    label = { Text(state.sort.label) },
+                    leadingIcon = {
+                        Icon(
+                            painterResource(R.drawable.ic_sort),
+                            contentDescription = "Cambiar orden",
+                            modifier = Modifier.size(FilterChipDefaults.IconSize)
+                        )
+                    }
+                )
+            }
             item {
                 FilterChip(
                     selected = state.onlyFavorites,
@@ -174,6 +195,7 @@ private fun LazyListScope.songItems(
         SongRow(
             song = song,
             isFavorite = song.id in state.favoriteIds,
+            snippet = state.snippets[song.id],
             onClick = { onSongClick(song.id) },
             onToggleFavorite = { onToggleFavorite(song.id) }
         )
@@ -184,6 +206,7 @@ private fun LazyListScope.songItems(
 private fun SongRow(
     song: Song,
     isFavorite: Boolean,
+    snippet: String?,
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit
 ) {
@@ -200,6 +223,16 @@ private fun SongRow(
         supportingContent = {
             Column {
                 if (song.artist.isNotBlank()) Text(song.artist, maxLines = 1)
+                // Si la encontraste por la letra, te enseña la línea
+                snippet?.let {
+                    Text(
+                        "«$it»",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontStyle = FontStyle.Italic,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 song.bpm?.let { InfoChip("$it BPM") }
             }
         },

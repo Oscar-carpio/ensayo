@@ -1,8 +1,13 @@
 # Ensayo
-![Android CI](https://github.com/Oscar-carpio/ensayo/actions/workflows/android.yml/badge.svg)git add README.md
 
-Offline-first Android app for bands and worship teams: songs with chords, instant transposition, setlists and a live stage mode.
+![Android CI](https://github.com/Oscar-carpio/ensayo/actions/workflows/android.yml/badge.svg)
 
-**Stack:** Kotlin · Jetpack Compose · Room · Hilt · Coroutines/Flow · Retrofit · Spring Boot backend
+Offline-first Android app for musicians and bands: songs with chords, instant transposition, setlists, upcoming events and a live stage mode with metronome.
 
-🚧 Work in progress. See the roadmap in GitHub Projects.gi
+**Stack:** Kotlin · Jetpack Compose · Room · Hilt · Coroutines/Flow · Retrofit · Spring Boot backend ([ensayo-api](https://github.com/Oscar-carpio/ensayo-api))
+
+🚧 Work in progress.
+
+## License
+
+[MIT](LICENSE)

@@ -13,6 +13,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -20,22 +22,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.oscarsoria.ensayo.R
 import dev.oscarsoria.ensayo.domain.chordpro.ChordNotation
 import dev.oscarsoria.ensayo.domain.chordpro.Notation
 import dev.oscarsoria.ensayo.domain.chords.ChordShape
 import dev.oscarsoria.ensayo.domain.chords.ChordType
 
 @Composable
-fun AcordesScreen(modifier: Modifier = Modifier, viewModel: AcordesViewModel = hiltViewModel()) {
+fun AcordesScreen(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: AcordesViewModel = hiltViewModel()
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     AcordesContent(
         state = state,
         onTypeSelected = viewModel::onTypeSelected,
         onChordClick = viewModel::onChordClick,
         onToggleNotation = viewModel::toggleNotation,
+        onBack = onBack,
         modifier = modifier
     )
     state.selected?.let { shape ->
@@ -53,6 +62,7 @@ fun AcordesContent(
     onTypeSelected: (ChordType?) -> Unit,
     onChordClick: (ChordShape) -> Unit,
     onToggleNotation: () -> Unit,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val notationLabel = if (state.notation == Notation.LATIN) "Ver C-D-E" else "Ver Do-Re-Mi"
@@ -60,11 +70,17 @@ fun AcordesContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 8.dp, top = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+                .padding(start = 4.dp, end = 8.dp, top = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Acordes", style = MaterialTheme.typography.headlineMedium)
+            IconButton(onClick = onBack) {
+                Icon(painterResource(R.drawable.ic_arrow_back), "Volver")
+            }
+            Text(
+                "Acordes de guitarra",
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.weight(1f)
+            )
             TextButton(onClick = onToggleNotation) { Text(notationLabel) }
         }
         LazyRow(

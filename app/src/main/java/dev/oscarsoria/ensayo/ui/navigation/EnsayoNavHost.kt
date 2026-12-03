@@ -23,6 +23,8 @@ import dev.oscarsoria.ensayo.ui.cancion.CancionScreen
 import dev.oscarsoria.ensayo.ui.cuenta.CuentaScreen
 import dev.oscarsoria.ensayo.ui.directo.DirectoScreen
 import dev.oscarsoria.ensayo.ui.editor.EditorScreen
+import dev.oscarsoria.ensayo.ui.herramientas.Herramienta
+import dev.oscarsoria.ensayo.ui.herramientas.HerramientasScreen
 import dev.oscarsoria.ensayo.ui.inicio.InicioScreen
 import dev.oscarsoria.ensayo.ui.repertorio.RepertorioScreen
 import dev.oscarsoria.ensayo.ui.setlist.SetlistDetailScreen
@@ -51,6 +53,9 @@ data class EditorRoute(val id: String? = null)
 data class DirectoRoute(val id: String, val semitones: Int = 0, val setlistId: String? = null)
 
 @Serializable
+object HerramientasRoute
+
+@Serializable
 object AcordesRoute
 
 @Serializable
@@ -64,14 +69,14 @@ fun EnsayoNavHost(modifier: Modifier = Modifier) {
     val onInicio = destination?.hasRoute(InicioRoute::class) == true
     val onRepertorio = destination?.hasRoute(RepertorioRoute::class) == true
     val onSetlists = destination?.hasRoute(SetlistsRoute::class) == true
-    val onAcordes = destination?.hasRoute(AcordesRoute::class) == true
+    val onHerramientas = destination?.hasRoute(HerramientasRoute::class) == true
     val onCuenta = destination?.hasRoute(CuentaRoute::class) == true
 
     Scaffold(
         modifier = modifier,
         bottomBar = {
             // La barra solo se ve en las pantallas principales, no en ficha, editor ni directo
-            if (onInicio || onRepertorio || onSetlists || onAcordes || onCuenta) {
+            if (onInicio || onRepertorio || onSetlists || onHerramientas || onCuenta) {
                 NavigationBar {
                     NavigationBarItem(
                         selected = onInicio,
@@ -92,10 +97,10 @@ fun EnsayoNavHost(modifier: Modifier = Modifier) {
                         label = { Text("Setlists") }
                     )
                     NavigationBarItem(
-                        selected = onAcordes,
-                        onClick = { navController.navigateToTab(AcordesRoute) },
-                        icon = { Icon(painterResource(R.drawable.ic_grid_view), null) },
-                        label = { Text("Acordes") }
+                        selected = onHerramientas,
+                        onClick = { navController.navigateToTab(HerramientasRoute) },
+                        icon = { Icon(painterResource(R.drawable.ic_handyman), null) },
+                        label = { Text("Herramientas") }
                     )
                     NavigationBarItem(
                         selected = onCuenta,
@@ -154,8 +159,19 @@ fun EnsayoNavHost(modifier: Modifier = Modifier) {
             composable<DirectoRoute> {
                 DirectoScreen(onExit = { navController.popBackStack() })
             }
+            composable<HerramientasRoute> {
+                HerramientasScreen(
+                    onOpen = { herramienta ->
+                        when (herramienta) {
+                            Herramienta.ACORDES_GUITARRA -> navController.navigate(AcordesRoute)
+                            // Llegarán en las próximas guías
+                            Herramienta.ACORDES_PIANO, Herramienta.AFINADOR -> Unit
+                        }
+                    }
+                )
+            }
             composable<AcordesRoute> {
-                AcordesScreen()
+                AcordesScreen(onBack = { navController.popBackStack() })
             }
             composable<CuentaRoute> {
                 CuentaScreen()

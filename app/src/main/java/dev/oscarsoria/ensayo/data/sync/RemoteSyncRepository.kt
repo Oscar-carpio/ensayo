@@ -10,6 +10,7 @@ import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -30,6 +31,11 @@ class RemoteSyncRepository @Inject constructor(
 
     override val lastSync: Flow<Long?> = tokenStore.lastSync
 
+    override val pendingChanges: Flow<Int> = combine(
+        songDao.observePendingCount(),
+        setlistDao.observePendingCount()
+    ) { songs, setlists -> songs + setlists }
+
     override suspend fun sync(): SyncResult = mutex.withLock {
         if (tokenStore.currentToken() == null) {
             SyncResult.Failure("Entra en tu cuenta para sincronizar")
@@ -39,10 +45,14 @@ class RemoteSyncRepository @Inject constructor(
                 val downloaded = pull()
                 SyncResult.Success(uploaded = uploaded, downloaded = downloaded)
             } catch (e: HttpException) {
-                SyncResult.Failure(syncErrorMessage(e.code()))
+                SyncResult.Failure(
+                    syncErrorMessage(e.code()),
+                    canRetry = isRetryable(e.code())
+                )
             } catch (e: IOException) {
                 SyncResult.Failure(
-                    "Sin conexión con el servidor. Lo pendiente se subirá la próxima vez."
+                    "Sin conexión con el servidor. Lo pendiente se subirá la próxima vez.",
+                    canRetry = true
                 )
             }
         }

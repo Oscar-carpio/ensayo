@@ -86,6 +86,9 @@ interface SetlistDao {
     @Query("SELECT * FROM setlists WHERE pendingSync = 1")
     suspend fun getPending(): List<SetlistEntity>
 
+    @Query("SELECT COUNT(*) FROM setlists WHERE pendingSync = 1")
+    fun observePendingCount(): Flow<Int>
+
     @Query("SELECT * FROM setlists WHERE id = :id")
     suspend fun getById(id: String): SetlistEntity?
 

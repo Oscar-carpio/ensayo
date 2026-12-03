@@ -27,6 +27,10 @@ interface SongDao {
     @Query("SELECT * FROM songs WHERE pendingSync = 1")
     suspend fun getPending(): List<SongEntity>
 
+    // Room vuelve a emitir cada vez que cambia la tabla songs
+    @Query("SELECT COUNT(*) FROM songs WHERE pendingSync = 1")
+    fun observePendingCount(): Flow<Int>
+
     @Query("SELECT * FROM songs WHERE id = :id")
     suspend fun getById(id: String): SongEntity?
 

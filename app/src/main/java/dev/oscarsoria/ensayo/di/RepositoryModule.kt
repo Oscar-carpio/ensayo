@@ -9,11 +9,13 @@ import dev.oscarsoria.ensayo.data.repository.OfflineSetlistRepository
 import dev.oscarsoria.ensayo.data.repository.OfflineSongRepository
 import dev.oscarsoria.ensayo.data.repository.RemoteAuthRepository
 import dev.oscarsoria.ensayo.data.sync.RemoteSyncRepository
+import dev.oscarsoria.ensayo.data.sync.WorkManagerSyncScheduler
 import dev.oscarsoria.ensayo.domain.repository.AuthRepository
 import dev.oscarsoria.ensayo.domain.repository.PreferencesRepository
 import dev.oscarsoria.ensayo.domain.repository.SetlistRepository
 import dev.oscarsoria.ensayo.domain.repository.SongRepository
 import dev.oscarsoria.ensayo.domain.repository.SyncRepository
+import dev.oscarsoria.ensayo.domain.repository.SyncScheduler
 import javax.inject.Singleton
 
 @Module
@@ -41,4 +43,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindSyncRepository(impl: RemoteSyncRepository): SyncRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindSyncScheduler(impl: WorkManagerSyncScheduler): SyncScheduler
 }

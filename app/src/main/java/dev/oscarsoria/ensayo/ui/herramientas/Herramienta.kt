@@ -27,6 +27,6 @@ enum class Herramienta(
         title = "Afinador",
         description = "Guitarra, bajo y ukelele con el micrófono",
         icon = R.drawable.ic_tune,
-        available = false
+        available = true
     )
 }

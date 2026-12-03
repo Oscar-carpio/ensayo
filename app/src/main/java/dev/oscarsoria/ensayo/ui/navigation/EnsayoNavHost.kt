@@ -19,6 +19,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import dev.oscarsoria.ensayo.R
 import dev.oscarsoria.ensayo.ui.acordes.AcordesScreen
+import dev.oscarsoria.ensayo.ui.afinador.AfinadorScreen
 import dev.oscarsoria.ensayo.ui.cancion.CancionScreen
 import dev.oscarsoria.ensayo.ui.cuenta.CuentaScreen
 import dev.oscarsoria.ensayo.ui.directo.DirectoScreen
@@ -57,6 +58,9 @@ object HerramientasRoute
 
 @Serializable
 object AcordesRoute
+
+@Serializable
+object AfinadorRoute
 
 @Serializable
 object CuentaRoute
@@ -100,7 +104,7 @@ fun EnsayoNavHost(modifier: Modifier = Modifier) {
                         selected = onHerramientas,
                         onClick = { navController.navigateToTab(HerramientasRoute) },
                         icon = { Icon(painterResource(R.drawable.ic_handyman), null) },
-                        label = { Text("Herramientas") }
+                        label = { Text("Extras", maxLines = 1) }
                     )
                     NavigationBarItem(
                         selected = onCuenta,
@@ -164,14 +168,18 @@ fun EnsayoNavHost(modifier: Modifier = Modifier) {
                     onOpen = { herramienta ->
                         when (herramienta) {
                             Herramienta.ACORDES_GUITARRA -> navController.navigate(AcordesRoute)
-                            // Llegarán en las próximas guías
-                            Herramienta.ACORDES_PIANO, Herramienta.AFINADOR -> Unit
+                            Herramienta.AFINADOR -> navController.navigate(AfinadorRoute)
+                            // Llegará en la guía 19
+                            Herramienta.ACORDES_PIANO -> Unit
                         }
                     }
                 )
             }
             composable<AcordesRoute> {
                 AcordesScreen(onBack = { navController.popBackStack() })
+            }
+            composable<AfinadorRoute> {
+                AfinadorScreen(onBack = { navController.popBackStack() })
             }
             composable<CuentaRoute> {
                 CuentaScreen()

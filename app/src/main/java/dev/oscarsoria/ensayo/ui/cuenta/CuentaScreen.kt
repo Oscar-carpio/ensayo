@@ -74,6 +74,12 @@ fun CuentaContent(
         if (session != null) {
             Text("Conectado como ${session.email}")
             Text(lastSyncText(state.lastSync), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                "Se sincroniza sola al guardar cambios y cada 6 horas, " +
+                    "en cuanto haya internet.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             if (state.isSyncing) {
                 CircularProgressIndicator()
             } else {

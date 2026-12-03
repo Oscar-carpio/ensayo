@@ -21,7 +21,7 @@ enum class Herramienta(
         title = "Acordes de piano",
         description = "Las notas de cada acorde en el teclado",
         icon = R.drawable.ic_piano,
-        available = false
+        available = true
     ),
     AFINADOR(
         title = "Afinador",

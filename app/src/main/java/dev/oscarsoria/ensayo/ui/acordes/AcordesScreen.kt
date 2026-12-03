@@ -34,6 +34,7 @@ import dev.oscarsoria.ensayo.domain.chords.ChordType
 
 @Composable
 fun AcordesScreen(
+    instrument: ChordInstrument,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: AcordesViewModel = hiltViewModel()
@@ -44,6 +45,7 @@ fun AcordesScreen(
         onTypeSelected = viewModel::onTypeSelected,
         onChordClick = viewModel::onChordClick,
         onToggleNotation = viewModel::toggleNotation,
+        instrument = instrument,
         onBack = onBack,
         modifier = modifier
     )
@@ -51,7 +53,8 @@ fun AcordesScreen(
         ChordDetailSheet(
             shape = shape,
             notation = state.notation,
-            onDismiss = viewModel::onDismissDetail
+            onDismiss = viewModel::onDismissDetail,
+            instrument = instrument
         )
     }
 }
@@ -62,6 +65,7 @@ fun AcordesContent(
     onTypeSelected: (ChordType?) -> Unit,
     onChordClick: (ChordShape) -> Unit,
     onToggleNotation: () -> Unit,
+    instrument: ChordInstrument,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -77,7 +81,7 @@ fun AcordesContent(
                 Icon(painterResource(R.drawable.ic_arrow_back), "Volver")
             }
             Text(
-                "Acordes de guitarra",
+                instrument.title,
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.weight(1f)
             )
@@ -102,9 +106,11 @@ fun AcordesContent(
                 )
             }
         }
-        // Adaptive: caben tantas columnas como quepan de 96 dp (3 en un móvil, más en tablet)
+        // Adaptive: caben tantas columnas como quepan (3 de guitarra en un móvil, 2 de piano,
+        // que es más ancho; en tablet, más)
+        val minCell = if (instrument == ChordInstrument.PIANO) 150.dp else 96.dp
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 96.dp),
+            columns = GridCells.Adaptive(minSize = minCell),
             contentPadding = PaddingValues(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -113,6 +119,7 @@ fun AcordesContent(
                 ChordCard(
                     name = ChordNotation.convertChord(shape.name, state.notation),
                     shape = shape,
+                    instrument = instrument,
                     onClick = { onChordClick(shape) }
                 )
             }

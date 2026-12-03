@@ -17,11 +17,23 @@ import androidx.compose.ui.unit.dp
 import dev.oscarsoria.ensayo.domain.chordpro.ChordNotation
 import dev.oscarsoria.ensayo.domain.chordpro.Notation
 import dev.oscarsoria.ensayo.domain.chords.ChordShape
+import dev.oscarsoria.ensayo.domain.chords.PianoChords
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ChordDetailSheet(shape: ChordShape, notation: Notation, onDismiss: () -> Unit) {
-    val notes = shape.notes().joinToString(" · ") { ChordNotation.convertChord(it, notation) }
+fun ChordDetailSheet(
+    shape: ChordShape,
+    notation: Notation,
+    onDismiss: () -> Unit,
+    instrument: ChordInstrument = ChordInstrument.GUITAR
+) {
+    // Solo en piano; null en guitarra (o si no sabemos calcularlo)
+    val pianoKeys = PianoChords.keysFor(shape.name)
+        .takeIf { instrument == ChordInstrument.PIANO }
+    // En piano, las notas de grave a agudo; en guitarra, las que suenan
+    val noteNames = if (pianoKeys != null) PianoChords.noteNames(pianoKeys) else shape.notes()
+    val notes = noteNames.joinToString(" · ") { ChordNotation.convertChord(it, notation) }
+
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
@@ -35,15 +47,28 @@ fun ChordDetailSheet(shape: ChordShape, notation: Notation, onDismiss: () -> Uni
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold
             )
-            ChordDiagram(
-                shape,
-                Modifier
-                    .width(220.dp)
-                    .padding(vertical = 16.dp)
-            )
+            if (pianoKeys != null) {
+                PianoKeyboard(
+                    pianoKeys,
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 16.dp)
+                )
+            } else {
+                ChordDiagram(
+                    shape,
+                    Modifier
+                        .width(220.dp)
+                        .padding(vertical = 16.dp)
+                )
+            }
             Text("Notas: $notes", style = MaterialTheme.typography.bodyLarge)
             Text(
-                "Los números son los dedos: 1 índice, 2 corazón, 3 anular, 4 meñique.",
+                if (pianoKeys != null) {
+                    "Posición fundamental: la nota más grave es la que da nombre al acorde."
+                } else {
+                    "Los números son los dedos: 1 índice, 2 corazón, 3 anular, 4 meñique."
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

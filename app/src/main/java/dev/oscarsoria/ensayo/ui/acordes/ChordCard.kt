@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.oscarsoria.ensayo.domain.chords.ChordShape
+import dev.oscarsoria.ensayo.domain.chords.PianoChords
 
 // shape = null cuando no tenemos dibujo para ese acorde (por ejemplo, G#dim7)
 @Composable
@@ -24,6 +25,7 @@ fun ChordCard(
     name: String,
     shape: ChordShape?,
     modifier: Modifier = Modifier,
+    instrument: ChordInstrument = ChordInstrument.GUITAR,
     onClick: (() -> Unit)? = null
 ) {
     val cardShape = RoundedCornerShape(16.dp)
@@ -32,17 +34,17 @@ fun ChordCard(
     )
     if (onClick != null) {
         Card(onClick = onClick, modifier = modifier, shape = cardShape, colors = colors) {
-            ChordCardContent(name, shape)
+            ChordCardContent(name, shape, instrument)
         }
     } else {
         Card(modifier = modifier, shape = cardShape, colors = colors) {
-            ChordCardContent(name, shape)
+            ChordCardContent(name, shape, instrument)
         }
     }
 }
 
 @Composable
-private fun ChordCardContent(name: String, shape: ChordShape?) {
+private fun ChordCardContent(name: String, shape: ChordShape?, instrument: ChordInstrument) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -50,7 +52,15 @@ private fun ChordCardContent(name: String, shape: ChordShape?) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        if (shape != null) {
+        val pianoKeys = shape?.let { PianoChords.keysFor(it.name) }
+        if (instrument == ChordInstrument.PIANO && pianoKeys != null) {
+            PianoKeyboard(
+                pianoKeys,
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp)
+            )
+        } else if (instrument == ChordInstrument.GUITAR && shape != null) {
             ChordDiagram(shape, Modifier.fillMaxWidth())
         } else {
             Box(

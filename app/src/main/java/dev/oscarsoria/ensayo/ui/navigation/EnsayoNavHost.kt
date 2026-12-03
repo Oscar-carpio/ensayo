@@ -19,6 +19,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import dev.oscarsoria.ensayo.R
 import dev.oscarsoria.ensayo.ui.acordes.AcordesScreen
+import dev.oscarsoria.ensayo.ui.acordes.ChordInstrument
 import dev.oscarsoria.ensayo.ui.afinador.AfinadorScreen
 import dev.oscarsoria.ensayo.ui.cancion.CancionScreen
 import dev.oscarsoria.ensayo.ui.cuenta.CuentaScreen
@@ -58,6 +59,9 @@ object HerramientasRoute
 
 @Serializable
 object AcordesRoute
+
+@Serializable
+object AcordesPianoRoute
 
 @Serializable
 object AfinadorRoute
@@ -168,15 +172,23 @@ fun EnsayoNavHost(modifier: Modifier = Modifier) {
                     onOpen = { herramienta ->
                         when (herramienta) {
                             Herramienta.ACORDES_GUITARRA -> navController.navigate(AcordesRoute)
+                            Herramienta.ACORDES_PIANO -> navController.navigate(AcordesPianoRoute)
                             Herramienta.AFINADOR -> navController.navigate(AfinadorRoute)
-                            // Llegará en la guía 19
-                            Herramienta.ACORDES_PIANO -> Unit
                         }
                     }
                 )
             }
             composable<AcordesRoute> {
-                AcordesScreen(onBack = { navController.popBackStack() })
+                AcordesScreen(
+                    instrument = ChordInstrument.GUITAR,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            composable<AcordesPianoRoute> {
+                AcordesScreen(
+                    instrument = ChordInstrument.PIANO,
+                    onBack = { navController.popBackStack() }
+                )
             }
             composable<AfinadorRoute> {
                 AfinadorScreen(onBack = { navController.popBackStack() })

@@ -10,13 +10,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.ensayo"
+    namespace = "dev.oscarsoria.ensayo"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.example.ensayo"
+        applicationId = "dev.oscarsoria.ensayo"
         minSdk = 26
         targetSdk = 37
         versionCode = 1
@@ -65,6 +65,7 @@ dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(libs.androidx.hilt.navigation.compose)
+    implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.room.runtime)

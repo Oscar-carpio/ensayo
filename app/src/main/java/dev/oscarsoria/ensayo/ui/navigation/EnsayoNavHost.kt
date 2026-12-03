@@ -1,0 +1,173 @@
+package dev.oscarsoria.ensayo.ui.navigation
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import dev.oscarsoria.ensayo.R
+import dev.oscarsoria.ensayo.ui.acordes.AcordesScreen
+import dev.oscarsoria.ensayo.ui.cancion.CancionScreen
+import dev.oscarsoria.ensayo.ui.cuenta.CuentaScreen
+import dev.oscarsoria.ensayo.ui.directo.DirectoScreen
+import dev.oscarsoria.ensayo.ui.editor.EditorScreen
+import dev.oscarsoria.ensayo.ui.inicio.InicioScreen
+import dev.oscarsoria.ensayo.ui.repertorio.RepertorioScreen
+import dev.oscarsoria.ensayo.ui.setlist.SetlistDetailScreen
+import dev.oscarsoria.ensayo.ui.setlists.SetlistsScreen
+import kotlinx.serialization.Serializable
+
+@Serializable
+object InicioRoute
+
+@Serializable
+object RepertorioRoute
+
+@Serializable
+object SetlistsRoute
+
+@Serializable
+data class SetlistDetailRoute(val id: String)
+
+@Serializable
+data class CancionRoute(val id: String)
+
+@Serializable
+data class EditorRoute(val id: String? = null)
+
+@Serializable
+data class DirectoRoute(val id: String, val semitones: Int = 0, val setlistId: String? = null)
+
+@Serializable
+object AcordesRoute
+
+@Serializable
+object CuentaRoute
+
+@Composable
+fun EnsayoNavHost(modifier: Modifier = Modifier) {
+    val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val destination = backStackEntry?.destination
+    val onInicio = destination?.hasRoute(InicioRoute::class) == true
+    val onRepertorio = destination?.hasRoute(RepertorioRoute::class) == true
+    val onSetlists = destination?.hasRoute(SetlistsRoute::class) == true
+    val onAcordes = destination?.hasRoute(AcordesRoute::class) == true
+    val onCuenta = destination?.hasRoute(CuentaRoute::class) == true
+
+    Scaffold(
+        modifier = modifier,
+        bottomBar = {
+            // La barra solo se ve en las pantallas principales, no en ficha, editor ni directo
+            if (onInicio || onRepertorio || onSetlists || onAcordes || onCuenta) {
+                NavigationBar {
+                    NavigationBarItem(
+                        selected = onInicio,
+                        onClick = { navController.navigateToTab(InicioRoute) },
+                        icon = { Icon(painterResource(R.drawable.ic_home), null) },
+                        label = { Text("Inicio") }
+                    )
+                    NavigationBarItem(
+                        selected = onRepertorio,
+                        onClick = { navController.navigateToTab(RepertorioRoute) },
+                        icon = { Icon(painterResource(R.drawable.ic_music_note), null) },
+                        label = { Text("Repertorio") }
+                    )
+                    NavigationBarItem(
+                        selected = onSetlists,
+                        onClick = { navController.navigateToTab(SetlistsRoute) },
+                        icon = { Icon(painterResource(R.drawable.ic_queue_music), null) },
+                        label = { Text("Setlists") }
+                    )
+                    NavigationBarItem(
+                        selected = onAcordes,
+                        onClick = { navController.navigateToTab(AcordesRoute) },
+                        icon = { Icon(painterResource(R.drawable.ic_grid_view), null) },
+                        label = { Text("Acordes") }
+                    )
+                    NavigationBarItem(
+                        selected = onCuenta,
+                        onClick = { navController.navigateToTab(CuentaRoute) },
+                        icon = { Icon(painterResource(R.drawable.ic_person), null) },
+                        label = { Text("Cuenta") }
+                    )
+                }
+            }
+        }
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = InicioRoute,
+            modifier = Modifier.padding(innerPadding)
+        ) {
+            composable<InicioRoute> {
+                InicioScreen(
+                    onEventClick = { id -> navController.navigate(SetlistDetailRoute(id)) },
+                    onSongClick = { id -> navController.navigate(CancionRoute(id)) },
+                    onGoToSetlists = { navController.navigateToTab(SetlistsRoute) }
+                )
+            }
+            composable<RepertorioRoute> {
+                RepertorioScreen(
+                    onSongClick = { id -> navController.navigate(CancionRoute(id)) },
+                    onAddClick = { navController.navigate(EditorRoute()) }
+                )
+            }
+            composable<SetlistsRoute> {
+                SetlistsScreen(
+                    onSetlistClick = { id -> navController.navigate(SetlistDetailRoute(id)) }
+                )
+            }
+            composable<SetlistDetailRoute> {
+                SetlistDetailScreen(
+                    onBack = { navController.popBackStack() },
+                    onSongClick = { id -> navController.navigate(CancionRoute(id)) },
+                    onLiveMode = { setlistId, songId ->
+                        navController.navigate(DirectoRoute(songId, setlistId = setlistId))
+                    }
+                )
+            }
+            composable<CancionRoute> {
+                CancionScreen(
+                    onBack = { navController.popBackStack() },
+                    onEdit = { id -> navController.navigate(EditorRoute(id)) },
+                    onLiveMode = { id, semitones ->
+                        navController.navigate(DirectoRoute(id, semitones))
+                    }
+                )
+            }
+            composable<EditorRoute> {
+                EditorScreen(onDone = { navController.popBackStack() })
+            }
+            composable<DirectoRoute> {
+                DirectoScreen(onExit = { navController.popBackStack() })
+            }
+            composable<AcordesRoute> {
+                AcordesScreen()
+            }
+            composable<CuentaRoute> {
+                CuentaScreen()
+            }
+        }
+    }
+}
+
+private fun NavHostController.navigateToTab(route: Any) {
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}

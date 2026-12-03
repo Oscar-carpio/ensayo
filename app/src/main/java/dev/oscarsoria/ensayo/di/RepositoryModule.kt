@@ -1,0 +1,44 @@
+package dev.oscarsoria.ensayo.di
+
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import dev.oscarsoria.ensayo.data.preferences.DataStorePreferencesRepository
+import dev.oscarsoria.ensayo.data.repository.OfflineSetlistRepository
+import dev.oscarsoria.ensayo.data.repository.OfflineSongRepository
+import dev.oscarsoria.ensayo.data.repository.RemoteAuthRepository
+import dev.oscarsoria.ensayo.data.sync.RemoteSyncRepository
+import dev.oscarsoria.ensayo.domain.repository.AuthRepository
+import dev.oscarsoria.ensayo.domain.repository.PreferencesRepository
+import dev.oscarsoria.ensayo.domain.repository.SetlistRepository
+import dev.oscarsoria.ensayo.domain.repository.SongRepository
+import dev.oscarsoria.ensayo.domain.repository.SyncRepository
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class RepositoryModule {
+
+    @Binds
+    @Singleton
+    abstract fun bindSongRepository(impl: OfflineSongRepository): SongRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindSetlistRepository(impl: OfflineSetlistRepository): SetlistRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAuthRepository(impl: RemoteAuthRepository): AuthRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindPreferencesRepository(
+        impl: DataStorePreferencesRepository
+    ): PreferencesRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindSyncRepository(impl: RemoteSyncRepository): SyncRepository
+}

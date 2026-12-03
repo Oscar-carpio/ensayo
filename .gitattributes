@@ -1,0 +1,15 @@
+# Git guarda los archivos de texto con saltos de línea LF (estilo Linux/Mac)
+# y en Windows los convierte a CRLF al sacarlos. Así no hay cambios fantasma
+# al trabajar desde el PC y desde el Mac.
+* text=auto
+
+# Scripts: cada uno con el salto de línea que necesita su sistema
+gradlew text eol=lf
+*.bat text eol=crlf
+
+# Binarios: no tocar nunca
+*.jar binary
+*.png binary
+*.webp binary
+*.jpg binary
+*.keystore binary

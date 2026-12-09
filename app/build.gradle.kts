@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -15,6 +17,16 @@ android {
         version = release(37)
     }
 
+    // URL de desarrollo opcional: en local.properties pon
+    //   api.debugUrl=http://192.168.1.50:8080/
+    // (local.properties no se sube a GitHub)
+    val localProps = Properties().apply {
+        val file = rootProject.file("local.properties")
+        if (file.exists()) file.inputStream().use { load(it) }
+    }
+    val prodApiUrl = "https://api.oscarsoria.dev/"
+    val debugApiUrl = localProps.getProperty("api.debugUrl") ?: prodApiUrl
+
     defaultConfig {
         applicationId = "dev.oscarsoria.ensayo"
         minSdk = 26
@@ -24,7 +36,7 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // 10.0.2.2 es "el ordenador" visto desde el emulador de Android
-        buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8080/\"")
+        buildConfigField("String", "API_BASE_URL", "\"$prodApiUrl\"")
     }
 
     buildTypes {
@@ -34,6 +46,9 @@ android {
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
             manifestPlaceholders["usesCleartextTraffic"] = "false"
+        }
+        debug {
+            buildConfigField("String", "API_BASE_URL", "\"$debugApiUrl\"")
         }
     }
     compileOptions {

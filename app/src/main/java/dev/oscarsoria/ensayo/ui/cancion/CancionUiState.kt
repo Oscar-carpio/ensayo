@@ -16,6 +16,8 @@ sealed interface CancionUiState {
         val displayKey: String = song.musicalKey,
         val notation: Notation = Notation.AMERICAN,
         // Acordes de la canción, ya transportados y en notación americana
-        val chords: List<String> = emptyList()
+        val chords: List<String> = emptyList(),
+        // false = canción de un setlist compartido: se ve, pero no se edita
+        val canEdit: Boolean = true
     ) : CancionUiState
 }

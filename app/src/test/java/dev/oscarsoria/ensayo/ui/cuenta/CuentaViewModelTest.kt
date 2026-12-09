@@ -1,5 +1,7 @@
 package dev.oscarsoria.ensayo.ui.cuenta
 
+import dev.oscarsoria.ensayo.domain.model.Instrument
+import dev.oscarsoria.ensayo.domain.model.Profile
 import dev.oscarsoria.ensayo.domain.model.Session
 import dev.oscarsoria.ensayo.domain.model.ThemeMode
 import dev.oscarsoria.ensayo.domain.repository.AuthResult
@@ -134,5 +136,85 @@ class CuentaViewModelTest {
         viewModel.onThemeModeChange(ThemeMode.DARK)
 
         assertEquals(ThemeMode.DARK, viewModel.uiState.value.themeMode)
+    }
+
+    @Test
+    fun `crear cuenta manda el nombre y los instrumentos`() = runTest {
+        startCollecting()
+        fillForm()
+        viewModel.onDisplayNameChange("Ana López")
+        viewModel.onInstrumentToggle(Instrument.VOZ)
+        viewModel.onInstrumentToggle(Instrument.GUITARRA)
+
+        viewModel.register()
+
+        assertEquals(
+            Profile("Ana López", setOf(Instrument.VOZ, Instrument.GUITARRA)),
+            auth.lastRegisterProfile
+        )
+        // Tras entrar, el perfil sigue en pantalla (no se borra con el formulario)
+        assertEquals("Ana López", viewModel.uiState.value.displayName)
+    }
+
+    @Test
+    fun `al entrar se carga el perfil del servidor`() = runTest {
+        startCollecting()
+        auth.storedProfile = Profile("Carpio", setOf(Instrument.GUITARRA))
+        fillForm()
+
+        viewModel.login()
+
+        val state = viewModel.uiState.value
+        assertEquals("Carpio", state.displayName)
+        assertEquals(setOf(Instrument.GUITARRA), state.instruments)
+    }
+
+    @Test
+    fun `marcar dos veces un instrumento lo desmarca`() = runTest {
+        startCollecting()
+
+        viewModel.onInstrumentToggle(Instrument.BAJO)
+        viewModel.onInstrumentToggle(Instrument.BAJO)
+
+        assertEquals(emptySet<Instrument>(), viewModel.uiState.value.instruments)
+    }
+
+    @Test
+    fun `guardar perfil`() = runTest {
+        startCollecting()
+        fillForm()
+        viewModel.login()
+        viewModel.onDisplayNameChange("  Carpio Soria ")
+        viewModel.onInstrumentToggle(Instrument.TECLADO)
+
+        viewModel.saveProfile()
+
+        assertEquals("Perfil guardado", viewModel.uiState.value.profileMessage)
+        assertEquals("Carpio Soria", auth.storedProfile.displayName)
+        assertEquals(setOf(Instrument.TECLADO), auth.storedProfile.instruments)
+    }
+
+    @Test
+    fun `con nombre de una letra no se puede guardar el perfil`() = runTest {
+        startCollecting()
+        viewModel.onDisplayNameChange("A")
+
+        assertFalse(viewModel.uiState.value.canSaveProfile)
+    }
+
+    @Test
+    fun `si guardar el perfil falla se ve el motivo`() = runTest {
+        startCollecting()
+        fillForm()
+        viewModel.login()
+        auth.saveProfileError = "Sin conexión con el servidor. Inténtalo de nuevo."
+
+        viewModel.saveProfile()
+
+        assertEquals(
+            "Sin conexión con el servidor. Inténtalo de nuevo.",
+            viewModel.uiState.value.profileMessage
+        )
+        assertFalse(viewModel.uiState.value.isSavingProfile)
     }
 }

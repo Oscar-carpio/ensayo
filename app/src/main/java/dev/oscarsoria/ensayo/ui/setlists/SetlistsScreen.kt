@@ -42,16 +42,19 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.oscarsoria.ensayo.R
 import dev.oscarsoria.ensayo.domain.model.Setlist
+import dev.oscarsoria.ensayo.domain.model.SharedSetlist
 import dev.oscarsoria.ensayo.domain.util.EventDates
 import dev.oscarsoria.ensayo.ui.components.EventDatePickerDialog
 
 @Composable
 fun SetlistsScreen(
     onSetlistClick: (String) -> Unit,
+    onSharedClick: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SetlistsViewModel = hiltViewModel()
 ) {
     val setlists by viewModel.setlists.collectAsStateWithLifecycle()
+    val shared by viewModel.shared.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
     val importMessage by viewModel.importMessage.collectAsStateWithLifecycle()
     var showDialog by rememberSaveable { mutableStateOf(false) }
@@ -65,6 +68,8 @@ fun SetlistsScreen(
     Box(modifier = modifier.fillMaxSize()) {
         SetlistsContent(
             setlists = setlists,
+            shared = shared,
+            onSharedClick = onSharedClick,
             query = query,
             onQueryChange = viewModel::onQueryChange,
             onImportClick = { importLauncher.launch(arrayOf("*/*")) },
@@ -107,6 +112,8 @@ fun SetlistsScreen(
 @Composable
 fun SetlistsContent(
     setlists: List<Setlist>,
+    shared: List<SharedSetlist>,
+    onSharedClick: (String) -> Unit,
     query: String,
     onQueryChange: (String) -> Unit,
     onImportClick: () -> Unit,
@@ -142,6 +149,14 @@ fun SetlistsContent(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         )
+        if (shared.isNotEmpty()) {
+            SharedSection(shared, onSharedClick)
+            Text(
+                "Mis setlists",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(start = 16.dp, top = 8.dp)
+            )
+        }
         when {
             setlists.isNotEmpty() -> SetlistList(setlists, onSetlistClick, onDelete)
             query.isBlank() -> CenteredMessage("Todavía no hay setlists.\nCrea uno con «Nuevo».")
@@ -176,6 +191,33 @@ private fun SetlistList(
                 modifier = Modifier.clickable { onSetlistClick(setlist.id) }
             )
         }
+    }
+}
+
+// Pocos elementos: un Column normal basta (no hace falta otra LazyColumn)
+@Composable
+private fun SharedSection(shared: List<SharedSetlist>, onSharedClick: (String) -> Unit) {
+    Text(
+        "Compartidos conmigo",
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.padding(start = 16.dp)
+    )
+    shared.forEach { setlist ->
+        val date = setlist.date?.let { " · ${EventDates.format(it)}" } ?: ""
+        ListItem(
+            headlineContent = { Text(setlist.name) },
+            supportingContent = {
+                Text("De ${setlist.ownerName} · ${setlist.songCount} canciones$date")
+            },
+            leadingContent = {
+                Icon(
+                    painterResource(R.drawable.ic_group),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.secondary
+                )
+            },
+            modifier = Modifier.clickable { onSharedClick(setlist.id) }
+        )
     }
 }
 

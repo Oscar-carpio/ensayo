@@ -11,6 +11,7 @@ import dev.oscarsoria.ensayo.domain.chordpro.extractChords
 import dev.oscarsoria.ensayo.domain.chordpro.renderChordPro
 import dev.oscarsoria.ensayo.domain.chordpro.renderKey
 import dev.oscarsoria.ensayo.domain.repository.PreferencesRepository
+import dev.oscarsoria.ensayo.domain.repository.SharingRepository
 import dev.oscarsoria.ensayo.domain.repository.SongRepository
 import dev.oscarsoria.ensayo.ui.navigation.CancionRoute
 import javax.inject.Inject
@@ -26,13 +27,22 @@ import kotlinx.coroutines.launch
 class CancionViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     repository: SongRepository,
+    sharing: SharingRepository,
     private val preferences: PreferencesRepository
 ) : ViewModel() {
-    private val songId = savedStateHandle.toRoute<CancionRoute>().id
+    private val route = savedStateHandle.toRoute<CancionRoute>()
+    private val sharedSetlistId = route.sharedSetlistId
+
+    // Si viene de un setlist compartido, la canción sale de esa copia; si no, de mi repertorio
+    private val songFlow = if (sharedSetlistId != null) {
+        sharing.observeSharedSong(sharedSetlistId, route.id)
+    } else {
+        repository.observeSong(route.id)
+    }
     private val semitones = MutableStateFlow(0)
 
     val uiState: StateFlow<CancionUiState> = combine(
-        repository.observeSong(songId),
+        songFlow,
         semitones,
         preferences.notation
     ) { song, steps, notation ->
@@ -45,7 +55,8 @@ class CancionViewModel @Inject constructor(
                 semitones = steps,
                 displayKey = renderKey(song.musicalKey, steps, notation),
                 notation = notation,
-                chords = extractChords(Transposer.transposeChordPro(song.content, steps))
+                chords = extractChords(Transposer.transposeChordPro(song.content, steps)),
+                canEdit = sharedSetlistId == null
             )
         }
     }.stateIn(

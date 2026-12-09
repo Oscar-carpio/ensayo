@@ -10,7 +10,9 @@ import dagger.hilt.components.SingletonComponent
 import dev.oscarsoria.ensayo.data.local.EnsayoDatabase
 import dev.oscarsoria.ensayo.data.local.MIGRATION_1_2
 import dev.oscarsoria.ensayo.data.local.MIGRATION_2_3
+import dev.oscarsoria.ensayo.data.local.MIGRATION_3_4
 import dev.oscarsoria.ensayo.data.local.SetlistDao
+import dev.oscarsoria.ensayo.data.local.SharedSetlistDao
 import dev.oscarsoria.ensayo.data.local.SongDao
 import javax.inject.Singleton
 
@@ -22,7 +24,7 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): EnsayoDatabase =
         Room.databaseBuilder(context, EnsayoDatabase::class.java, "ensayo.db")
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             .build()
 
     @Provides
@@ -30,4 +32,8 @@ object DatabaseModule {
 
     @Provides
     fun provideSetlistDao(database: EnsayoDatabase): SetlistDao = database.setlistDao()
+
+    @Provides
+    fun provideSharedSetlistDao(database: EnsayoDatabase): SharedSetlistDao =
+        database.sharedSetlistDao()
 }

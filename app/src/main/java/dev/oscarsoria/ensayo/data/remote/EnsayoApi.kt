@@ -1,12 +1,19 @@
 package dev.oscarsoria.ensayo.data.remote
 
 import dev.oscarsoria.ensayo.data.remote.dto.CredentialsDto
+import dev.oscarsoria.ensayo.data.remote.dto.MemberDto
+import dev.oscarsoria.ensayo.data.remote.dto.MemberRequestDto
+import dev.oscarsoria.ensayo.data.remote.dto.ProfileDto
+import dev.oscarsoria.ensayo.data.remote.dto.ProfileRequestDto
+import dev.oscarsoria.ensayo.data.remote.dto.RegisterDto
 import dev.oscarsoria.ensayo.data.remote.dto.SetlistDto
 import dev.oscarsoria.ensayo.data.remote.dto.SetlistRequestDto
+import dev.oscarsoria.ensayo.data.remote.dto.SharedSetlistDto
 import dev.oscarsoria.ensayo.data.remote.dto.SongDto
 import dev.oscarsoria.ensayo.data.remote.dto.SongRequestDto
 import dev.oscarsoria.ensayo.data.remote.dto.SyncDto
 import dev.oscarsoria.ensayo.data.remote.dto.TokenDto
+import dev.oscarsoria.ensayo.data.remote.dto.UserSummaryDto
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -18,7 +25,7 @@ import retrofit2.http.Query
 
 interface EnsayoApi {
     @POST("api/auth/register")
-    suspend fun register(@Body body: CredentialsDto): TokenDto
+    suspend fun register(@Body body: RegisterDto): TokenDto
 
     @POST("api/auth/login")
     suspend fun login(@Body body: CredentialsDto): TokenDto
@@ -37,4 +44,42 @@ interface EnsayoApi {
 
     @GET("api/sync")
     suspend fun sync(@Query("since") since: Long): SyncDto
+
+    // ----- Perfil -----
+    @GET("api/me")
+    suspend fun getProfile(): ProfileDto
+
+    @PUT("api/me")
+    suspend fun putProfile(@Body body: ProfileRequestDto): ProfileDto
+
+    // ----- Compartir setlists -----
+    @GET("api/users/search")
+    suspend fun searchUsers(@Query("q") query: String): List<UserSummaryDto>
+
+    @GET("api/setlists/{id}/members")
+    suspend fun getMembers(@Path("id") setlistId: String): List<MemberDto>
+
+    // Añadir o cambiar el rol: el mismo PUT
+    @PUT("api/setlists/{id}/members/{userId}")
+    suspend fun addMember(
+        @Path("id") setlistId: String,
+        @Path("userId") userId: String,
+        @Body body: MemberRequestDto
+    ): List<MemberDto>
+
+    @DELETE("api/setlists/{id}/members/{userId}")
+    suspend fun removeMember(
+        @Path("id") setlistId: String,
+        @Path("userId") userId: String
+    ): Response<Unit>
+
+    @GET("api/shared/setlists")
+    suspend fun sharedSetlists(): List<SharedSetlistDto>
+
+    // Solo editores: mismo cuerpo que putSetlist
+    @PUT("api/shared/setlists/{id}")
+    suspend fun updateShared(
+        @Path("id") setlistId: String,
+        @Body body: SetlistRequestDto
+    ): SharedSetlistDto
 }

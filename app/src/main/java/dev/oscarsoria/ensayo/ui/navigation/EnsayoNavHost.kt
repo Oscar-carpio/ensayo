@@ -17,17 +17,20 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import dev.oscarsoria.ensayo.R
 import dev.oscarsoria.ensayo.ui.acordes.AcordesScreen
 import dev.oscarsoria.ensayo.ui.acordes.ChordInstrument
 import dev.oscarsoria.ensayo.ui.afinador.AfinadorScreen
 import dev.oscarsoria.ensayo.ui.cancion.CancionScreen
+import dev.oscarsoria.ensayo.ui.compartido.CompartidoScreen
 import dev.oscarsoria.ensayo.ui.cuenta.CuentaScreen
 import dev.oscarsoria.ensayo.ui.directo.DirectoScreen
 import dev.oscarsoria.ensayo.ui.editor.EditorScreen
 import dev.oscarsoria.ensayo.ui.herramientas.Herramienta
 import dev.oscarsoria.ensayo.ui.herramientas.HerramientasScreen
 import dev.oscarsoria.ensayo.ui.inicio.InicioScreen
+import dev.oscarsoria.ensayo.ui.musicos.MusicosScreen
 import dev.oscarsoria.ensayo.ui.repertorio.RepertorioScreen
 import dev.oscarsoria.ensayo.ui.setlist.SetlistDetailScreen
 import dev.oscarsoria.ensayo.ui.setlists.SetlistsScreen
@@ -45,14 +48,29 @@ object SetlistsRoute
 @Serializable
 data class SetlistDetailRoute(val id: String)
 
+// sharedSetlistId != null: la canción es de un setlist que me compartieron (solo lectura)
 @Serializable
-data class CancionRoute(val id: String)
+data class CancionRoute(val id: String, val sharedSetlistId: String? = null)
+
+// Pantalla para compartir uno de MIS setlists con otros músicos
+@Serializable
+data class MusicosRoute(val setlistId: String, val name: String)
+
+// Un setlist que me han compartido
+@Serializable
+data class CompartidoRoute(val id: String)
 
 @Serializable
 data class EditorRoute(val id: String? = null)
 
 @Serializable
-data class DirectoRoute(val id: String, val semitones: Int = 0, val setlistId: String? = null)
+data class DirectoRoute(
+    val id: String,
+    val semitones: Int = 0,
+    val setlistId: String? = null,
+    // true = setlistId es de un setlist compartido conmigo
+    val shared: Boolean = false
+)
 
 @Serializable
 object HerramientasRoute
@@ -140,7 +158,8 @@ fun EnsayoNavHost(modifier: Modifier = Modifier) {
             }
             composable<SetlistsRoute> {
                 SetlistsScreen(
-                    onSetlistClick = { id -> navController.navigate(SetlistDetailRoute(id)) }
+                    onSetlistClick = { id -> navController.navigate(SetlistDetailRoute(id)) },
+                    onSharedClick = { id -> navController.navigate(CompartidoRoute(id)) }
                 )
             }
             composable<SetlistDetailRoute> {
@@ -149,15 +168,42 @@ fun EnsayoNavHost(modifier: Modifier = Modifier) {
                     onSongClick = { id -> navController.navigate(CancionRoute(id)) },
                     onLiveMode = { setlistId, songId ->
                         navController.navigate(DirectoRoute(songId, setlistId = setlistId))
+                    },
+                    onMusicians = { setlistId, name ->
+                        navController.navigate(MusicosRoute(setlistId, name))
                     }
                 )
             }
-            composable<CancionRoute> {
+            composable<MusicosRoute> {
+                MusicosScreen(onBack = { navController.popBackStack() })
+            }
+            composable<CompartidoRoute> {
+                CompartidoScreen(
+                    onBack = { navController.popBackStack() },
+                    onSongClick = { setlistId, songId ->
+                        navController.navigate(CancionRoute(songId, sharedSetlistId = setlistId))
+                    },
+                    onLiveMode = { setlistId, songId ->
+                        navController.navigate(
+                            DirectoRoute(songId, setlistId = setlistId, shared = true)
+                        )
+                    }
+                )
+            }
+            composable<CancionRoute> { entry ->
+                val route = entry.toRoute<CancionRoute>()
                 CancionScreen(
                     onBack = { navController.popBackStack() },
                     onEdit = { id -> navController.navigate(EditorRoute(id)) },
                     onLiveMode = { id, semitones ->
-                        navController.navigate(DirectoRoute(id, semitones))
+                        val sharedId = route.sharedSetlistId
+                        // De una canción compartida, el directo recorre todo ese setlist
+                        val target = if (sharedId != null) {
+                            DirectoRoute(id, setlistId = sharedId, shared = true)
+                        } else {
+                            DirectoRoute(id, semitones)
+                        }
+                        navController.navigate(target)
                     }
                 )
             }

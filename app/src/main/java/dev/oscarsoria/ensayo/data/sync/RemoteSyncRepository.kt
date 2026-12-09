@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import dev.oscarsoria.ensayo.data.local.EnsayoDatabase
 import dev.oscarsoria.ensayo.data.remote.EnsayoApi
 import dev.oscarsoria.ensayo.data.session.TokenStore
+import dev.oscarsoria.ensayo.data.sharing.replaceAllFrom
 import dev.oscarsoria.ensayo.domain.repository.SyncRepository
 import dev.oscarsoria.ensayo.domain.repository.SyncResult
 import java.io.IOException
@@ -25,6 +26,7 @@ class RemoteSyncRepository @Inject constructor(
 
     private val songDao = database.songDao()
     private val setlistDao = database.setlistDao()
+    private val sharedSetlistDao = database.sharedSetlistDao()
 
     // Si pulsas el botón dos veces seguidas, la segunda espera a que acabe la primera
     private val mutex = Mutex()
@@ -43,6 +45,8 @@ class RemoteSyncRepository @Inject constructor(
             try {
                 val uploaded = pushSongs() + pushSetlists()
                 val downloaded = pull()
+                // 4) Lo que me han compartido otros: se pide entero y se reemplaza
+                sharedSetlistDao.replaceAllFrom(api.sharedSetlists())
                 SyncResult.Success(uploaded = uploaded, downloaded = downloaded)
             } catch (e: HttpException) {
                 SyncResult.Failure(

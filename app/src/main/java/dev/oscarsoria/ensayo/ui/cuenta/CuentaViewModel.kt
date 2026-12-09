@@ -3,7 +3,10 @@ package dev.oscarsoria.ensayo.ui.cuenta
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.oscarsoria.ensayo.domain.model.Instrument
+import dev.oscarsoria.ensayo.domain.model.Profile
 import dev.oscarsoria.ensayo.domain.model.ThemeMode
+import dev.oscarsoria.ensayo.domain.repository.ApiResult
 import dev.oscarsoria.ensayo.domain.repository.AuthRepository
 import dev.oscarsoria.ensayo.domain.repository.AuthResult
 import dev.oscarsoria.ensayo.domain.repository.PreferencesRepository
@@ -14,6 +17,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -41,21 +46,61 @@ class CuentaViewModel @Inject constructor(
             initialValue = CuentaUiState()
         )
 
+    init {
+        // Cada vez que pasamos de "sin sesión" a "con sesión", traemos el perfil
+        viewModelScope.launch {
+            auth.session
+                .map { it != null }
+                .distinctUntilChanged()
+                .collect { loggedIn -> if (loggedIn) loadProfile() }
+        }
+    }
+
     fun onEmailChange(value: String) = form.update { it.copy(email = value, error = null) }
 
     fun onPasswordChange(value: String) = form.update { it.copy(password = value, error = null) }
 
+    fun onDisplayNameChange(value: String) =
+        form.update { it.copy(displayName = value, profileMessage = null) }
+
+    // Si estaba marcado lo quita; si no, lo añade
+    fun onInstrumentToggle(instrument: Instrument) = form.update {
+        val updated = if (instrument in it.instruments) {
+            it.instruments - instrument
+        } else {
+            it.instruments + instrument
+        }
+        it.copy(instruments = updated, profileMessage = null)
+    }
+
     fun login() = submit { email, password -> auth.login(email, password) }
 
-    fun register() = submit { email, password -> auth.register(email, password) }
+    fun register() = submit { email, password ->
+        val current = form.value
+        auth.register(email, password, Profile(current.displayName, current.instruments))
+    }
 
     fun logout() {
-        form.update { it.copy(syncMessage = null) }
+        form.value = CuentaUiState()
         viewModelScope.launch { auth.logout() }
     }
 
     fun onThemeModeChange(mode: ThemeMode) {
         viewModelScope.launch { preferences.setThemeMode(mode) }
+    }
+
+    fun saveProfile() {
+        val current = form.value
+        if (!current.canSaveProfile) return
+        form.update { it.copy(isSavingProfile = true, profileMessage = null) }
+        viewModelScope.launch {
+            val profile = Profile(current.displayName.trim(), current.instruments)
+            val message = when (val result = auth.saveProfile(profile)) {
+                is ApiResult.Success -> "Perfil guardado"
+                is ApiResult.Failure -> result.message
+            }
+            form.update { it.copy(isSavingProfile = false, profileMessage = message) }
+        }
     }
 
     fun syncNow() {
@@ -71,6 +116,19 @@ class CuentaViewModel @Inject constructor(
         }
     }
 
+    private suspend fun loadProfile() {
+        // Si falla (sin internet), no pasa nada: se queda lo que hubiera
+        val result = auth.loadProfile()
+        if (result is ApiResult.Success) {
+            form.update {
+                it.copy(
+                    displayName = result.value.displayName,
+                    instruments = result.value.instruments
+                )
+            }
+        }
+    }
+
     private fun submit(action: suspend (String, String) -> AuthResult) {
         val current = form.value
         if (!current.canSubmit) return
@@ -78,7 +136,10 @@ class CuentaViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = action(current.email, current.password)) {
                 AuthResult.Success -> {
-                    form.value = CuentaUiState()
+                    // Limpiamos el formulario pero NO el perfil (puede que ya se haya cargado)
+                    form.update {
+                        CuentaUiState(displayName = it.displayName, instruments = it.instruments)
+                    }
                     // Nada más entrar, sincronizamos
                     syncNow()
                 }

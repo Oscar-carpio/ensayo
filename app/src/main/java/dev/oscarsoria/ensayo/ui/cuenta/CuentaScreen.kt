@@ -28,7 +28,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.oscarsoria.ensayo.domain.model.Instrument
 import dev.oscarsoria.ensayo.domain.model.ThemeMode
+import dev.oscarsoria.ensayo.ui.components.InstrumentChips
 import java.text.DateFormat
 import java.util.Date
 
@@ -44,6 +46,9 @@ fun CuentaScreen(modifier: Modifier = Modifier, viewModel: CuentaViewModel = hil
         onLogout = viewModel::logout,
         onSync = viewModel::syncNow,
         onThemeModeChange = viewModel::onThemeModeChange,
+        onDisplayNameChange = viewModel::onDisplayNameChange,
+        onInstrumentToggle = viewModel::onInstrumentToggle,
+        onSaveProfile = viewModel::saveProfile,
         modifier = modifier
     )
 }
@@ -58,6 +63,9 @@ fun CuentaContent(
     onLogout: () -> Unit,
     onSync: () -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
+    onDisplayNameChange: (String) -> Unit,
+    onInstrumentToggle: (Instrument) -> Unit,
+    onSaveProfile: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -86,6 +94,30 @@ fun CuentaContent(
                 Button(onClick = onSync) { Text("Sincronizar ahora") }
             }
             state.syncMessage?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+
+            HorizontalDivider()
+            Text("Tu perfil", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Así te verán los músicos con los que compartas setlists.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            ProfileFields(
+                displayName = state.displayName,
+                instruments = state.instruments,
+                onDisplayNameChange = onDisplayNameChange,
+                onInstrumentToggle = onInstrumentToggle
+            )
+            if (state.isSavingProfile) {
+                CircularProgressIndicator()
+            } else {
+                Button(onClick = onSaveProfile, enabled = state.canSaveProfile) {
+                    Text("Guardar perfil")
+                }
+            }
+            state.profileMessage?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+
+            HorizontalDivider()
             OutlinedButton(onClick = onLogout, enabled = !state.isSyncing) {
                 Text("Cerrar sesión")
             }
@@ -112,6 +144,17 @@ fun CuentaContent(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 modifier = Modifier.fillMaxWidth()
             )
+            Text(
+                "Para crear cuenta, dinos también cómo te llamas y qué tocas:",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            ProfileFields(
+                displayName = state.displayName,
+                instruments = state.instruments,
+                onDisplayNameChange = onDisplayNameChange,
+                onInstrumentToggle = onInstrumentToggle
+            )
             state.error?.let { message ->
                 Text(message, color = MaterialTheme.colorScheme.error)
             }
@@ -131,6 +174,25 @@ fun CuentaContent(
         Text("Apariencia", style = MaterialTheme.typography.titleMedium)
         ThemeModeSelector(selected = state.themeMode, onSelect = onThemeModeChange)
     }
+}
+
+// Nombre + instrumentos: se usan igual al crear cuenta y al editar el perfil
+@Composable
+private fun ProfileFields(
+    displayName: String,
+    instruments: Set<Instrument>,
+    onDisplayNameChange: (String) -> Unit,
+    onInstrumentToggle: (Instrument) -> Unit
+) {
+    OutlinedTextField(
+        value = displayName,
+        onValueChange = onDisplayNameChange,
+        label = { Text("Nombre (ej. Ana López)") },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth()
+    )
+    Text("¿Qué tocas?", style = MaterialTheme.typography.labelLarge)
+    InstrumentChips(selected = instruments, onToggle = onInstrumentToggle)
 }
 
 // Tres botones pegados; solo uno puede estar marcado (como los de una radio antigua)

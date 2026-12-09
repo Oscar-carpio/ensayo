@@ -1,5 +1,6 @@
 package dev.oscarsoria.ensayo.domain.repository
 
+import dev.oscarsoria.ensayo.domain.model.Profile
 import dev.oscarsoria.ensayo.domain.model.Session
 import kotlinx.coroutines.flow.Flow
 
@@ -9,9 +10,14 @@ interface AuthRepository {
 
     suspend fun login(email: String, password: String): AuthResult
 
-    suspend fun register(email: String, password: String): AuthResult
+    // profile es opcional: sin él, el servidor usa lo de antes de la @ como nombre
+    suspend fun register(email: String, password: String, profile: Profile? = null): AuthResult
 
     suspend fun logout()
+
+    suspend fun loadProfile(): ApiResult<Profile>
+
+    suspend fun saveProfile(profile: Profile): ApiResult<Profile>
 }
 
 sealed interface AuthResult {

@@ -8,7 +8,9 @@ import dev.oscarsoria.ensayo.data.share.InvalidSetlistFileException
 import dev.oscarsoria.ensayo.data.share.SetlistFileCodec
 import dev.oscarsoria.ensayo.data.share.SetlistTransfer
 import dev.oscarsoria.ensayo.domain.model.Setlist
+import dev.oscarsoria.ensayo.domain.model.SharedSetlist
 import dev.oscarsoria.ensayo.domain.repository.SetlistRepository
+import dev.oscarsoria.ensayo.domain.repository.SharingRepository
 import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,7 +24,8 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class SetlistsViewModel @Inject constructor(
     private val repository: SetlistRepository,
-    private val transfer: SetlistTransfer
+    private val transfer: SetlistTransfer,
+    private val sharing: SharingRepository
 ) : ViewModel() {
 
     private val _query = MutableStateFlow("")
@@ -38,6 +41,23 @@ class SetlistsViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = emptyList()
         )
+
+    // Los que me han compartido otros músicos, filtrados con el mismo buscador
+    val shared: StateFlow<List<SharedSetlist>> = combine(
+        sharing.observeShared(),
+        _query
+    ) { all, text -> filterShared(all, text) }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList()
+        )
+
+    init {
+        // Al abrir la pestaña preguntamos si hay algo nuevo compartido.
+        // Si falla (sin internet), se queda lo que ya había en Room.
+        viewModelScope.launch { sharing.refreshShared() }
+    }
 
     fun onQueryChange(text: String) {
         _query.value = text
@@ -82,4 +102,13 @@ internal fun filterSetlists(setlists: List<Setlist>, query: String): List<Setlis
     val text = query.trim()
     if (text.isEmpty()) return setlists
     return setlists.filter { it.name.contains(text, ignoreCase = true) }
+}
+
+// También busca por el nombre de quien lo comparte ("lidia" encuentra los de Lidia)
+internal fun filterShared(setlists: List<SharedSetlist>, query: String): List<SharedSetlist> {
+    val text = query.trim()
+    if (text.isEmpty()) return setlists
+    return setlists.filter {
+        it.name.contains(text, ignoreCase = true) || it.ownerName.contains(text, ignoreCase = true)
+    }
 }

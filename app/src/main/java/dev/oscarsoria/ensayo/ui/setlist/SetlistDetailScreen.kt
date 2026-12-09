@@ -60,6 +60,7 @@ fun SetlistDetailScreen(
     onBack: () -> Unit,
     onSongClick: (String) -> Unit,
     onLiveMode: (setlistId: String, songId: String) -> Unit,
+    onMusicians: (setlistId: String, name: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SetlistDetailViewModel = hiltViewModel()
 ) {
@@ -111,7 +112,12 @@ fun SetlistDetailScreen(
                             Icon(painterResource(R.drawable.ic_event), "Cambiar fecha")
                         }
                         IconButton(onClick = viewModel::export) {
-                            Icon(painterResource(R.drawable.ic_share), "Compartir setlist")
+                            Icon(painterResource(R.drawable.ic_share), "Exportar archivo")
+                        }
+                        IconButton(
+                            onClick = { onMusicians(success.setlist.id, success.setlist.name) }
+                        ) {
+                            Icon(painterResource(R.drawable.ic_group), "Compartir con músicos")
                         }
                     }
                     if (success != null && success.items.isNotEmpty()) {

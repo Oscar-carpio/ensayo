@@ -47,3 +47,41 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
         db.execSQL("UPDATE setlists SET pendingSync = 1")
     }
 }
+
+// Dos tablas nuevas para los setlists que me comparten. No tocan nada de lo que ya había.
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `shared_setlists` (
+                `id` TEXT NOT NULL,
+                `name` TEXT NOT NULL,
+                `date` INTEGER,
+                `updatedAt` INTEGER NOT NULL,
+                `ownerName` TEXT NOT NULL,
+                `songCount` INTEGER NOT NULL,
+                `canEdit` INTEGER NOT NULL,
+                PRIMARY KEY(`id`)
+            )
+            """.trimIndent()
+        )
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `shared_songs` (
+                `setlistId` TEXT NOT NULL,
+                `songId` TEXT NOT NULL,
+                `position` INTEGER NOT NULL,
+                `semitones` INTEGER NOT NULL,
+                `title` TEXT NOT NULL,
+                `artist` TEXT NOT NULL,
+                `musicalKey` TEXT NOT NULL,
+                `bpm` INTEGER,
+                `content` TEXT NOT NULL,
+                PRIMARY KEY(`setlistId`, `songId`),
+                FOREIGN KEY(`setlistId`) REFERENCES `shared_setlists`(`id`)
+                    ON UPDATE NO ACTION ON DELETE CASCADE
+            )
+            """.trimIndent()
+        )
+    }
+}

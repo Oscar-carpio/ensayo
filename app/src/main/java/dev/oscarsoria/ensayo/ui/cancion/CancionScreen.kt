@@ -79,7 +79,7 @@ fun CancionScreen(
                 actions = {
                     TextButton(onClick = viewModel::decreaseFontSize) { Text("A−") }
                     TextButton(onClick = viewModel::increaseFontSize) { Text("A+") }
-                    if (song != null) {
+                    if (song != null && success?.canEdit == true) {
                         TextButton(onClick = { onEdit(song.id) }) { Text("Editar") }
                     }
                 }

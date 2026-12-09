@@ -11,6 +11,7 @@ import dev.oscarsoria.ensayo.domain.metronome.ClickPlayer
 import dev.oscarsoria.ensayo.domain.model.SetlistItem
 import dev.oscarsoria.ensayo.domain.repository.PreferencesRepository
 import dev.oscarsoria.ensayo.domain.repository.SetlistRepository
+import dev.oscarsoria.ensayo.domain.repository.SharingRepository
 import dev.oscarsoria.ensayo.domain.repository.SongRepository
 import dev.oscarsoria.ensayo.ui.navigation.DirectoRoute
 import javax.inject.Inject
@@ -29,6 +30,7 @@ class DirectoViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val songRepository: SongRepository,
     private val setlistRepository: SetlistRepository,
+    private val sharing: SharingRepository,
     preferences: PreferencesRepository,
     private val clickPlayer: ClickPlayer
 ) : ViewModel() {
@@ -140,7 +142,10 @@ class DirectoViewModel @Inject constructor(
 
     private fun queueFlow(): Flow<List<SetlistItem>> {
         val setlistId = route.setlistId
-        return if (setlistId != null) {
+        return if (setlistId != null && route.shared) {
+            // Setlist que me compartieron: sus canciones están en las tablas shared_*
+            sharing.observeSharedItems(setlistId)
+        } else if (setlistId != null) {
             setlistRepository.observeItems(setlistId)
         } else {
             songRepository.observeSong(route.id).map { song ->

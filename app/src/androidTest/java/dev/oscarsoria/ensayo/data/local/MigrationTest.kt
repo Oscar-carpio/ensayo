@@ -89,6 +89,41 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun migrate3To4CreatesSharedTablesAndKeepsSongs() {
+        helper.createDatabase(TEST_DB, 3).apply {
+            execSQL(
+                """
+                INSERT INTO songs (id, title, artist, musicalKey, bpm, content,
+                    createdAt, updatedAt, deleted, pendingSync)
+                VALUES ('song-1', 'Amazing Grace', '', 'G', NULL, '', 0, 0, 0, 0)
+                """.trimIndent()
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB, 4, true, MIGRATION_3_4)
+
+        db.execSQL(
+            "INSERT INTO shared_setlists " +
+                "(id, name, date, updatedAt, ownerName, songCount, canEdit) " +
+                "VALUES ('set-1', 'Domingo', NULL, 0, 'Lidia', 1, 0)"
+        )
+        db.execSQL(
+            "INSERT INTO shared_songs (setlistId, songId, position, semitones, title, artist, " +
+                "musicalKey, bpm, content) " +
+                "VALUES ('set-1', 'remote-1', 0, 2, 'How Great', '', 'A', NULL, '[A]How')"
+        )
+        db.query("SELECT COUNT(*) FROM songs").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(1, cursor.getInt(0))
+        }
+        db.query("SELECT semitones FROM shared_songs WHERE setlistId = 'set-1'").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(2, cursor.getInt(0))
+        }
+    }
+
     private companion object {
         const val TEST_DB = "migration-test"
     }

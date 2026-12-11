@@ -1,5 +1,6 @@
 package dev.oscarsoria.ensayo.data.sharing
 
+import dev.oscarsoria.ensayo.data.remote.dto.InvitationDto
 import dev.oscarsoria.ensayo.data.remote.dto.MemberDto
 import dev.oscarsoria.ensayo.data.remote.dto.SharedSetlistDto
 import dev.oscarsoria.ensayo.data.remote.dto.SharedSongDto
@@ -89,6 +90,34 @@ class SharingMappersTest {
 
         assertEquals("Mario", member.musician.displayName)
         assertEquals(MemberRole.EDITOR, member.role)
+        assertFalse(member.pending)
+    }
+
+    @Test
+    fun `miembro pendiente de aceptar`() {
+        val member = MemberDto("u-2", "Mario", "ma***@x.com", pending = true).toMember()
+
+        assertTrue(member.pending)
+        assertEquals(MemberRole.VIEWER, member.role)
+    }
+
+    @Test
+    fun `invitacion del servidor con el nombre del dueno y el rol`() {
+        val invitation = InvitationDto(
+            setlistId = "set-1",
+            setlistName = "Domingo",
+            date = 1_000L,
+            songCount = 5,
+            owner = lidia,
+            role = "EDITOR",
+            createdAt = 3_000L
+        ).toInvitation()
+
+        assertEquals("set-1", invitation.setlistId)
+        assertEquals("Domingo", invitation.setlistName)
+        assertEquals("Lidia", invitation.ownerName)
+        assertEquals(5, invitation.songCount)
+        assertEquals(MemberRole.EDITOR, invitation.role)
     }
 
     @Test

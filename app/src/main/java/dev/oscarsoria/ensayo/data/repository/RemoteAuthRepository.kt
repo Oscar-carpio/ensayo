@@ -8,6 +8,7 @@ import dev.oscarsoria.ensayo.data.remote.dto.ProfileRequestDto
 import dev.oscarsoria.ensayo.data.remote.dto.RegisterDto
 import dev.oscarsoria.ensayo.data.remote.dto.TokenDto
 import dev.oscarsoria.ensayo.data.session.TokenStore
+import dev.oscarsoria.ensayo.data.sharing.InvitationStore
 import dev.oscarsoria.ensayo.data.sharing.toNames
 import dev.oscarsoria.ensayo.data.sharing.toProfile
 import dev.oscarsoria.ensayo.domain.model.Profile
@@ -24,7 +25,8 @@ import retrofit2.HttpException
 class RemoteAuthRepository @Inject constructor(
     private val api: EnsayoApi,
     private val tokenStore: TokenStore,
-    private val sharedSetlistDao: SharedSetlistDao
+    private val sharedSetlistDao: SharedSetlistDao,
+    private val invitationStore: InvitationStore
 ) : AuthRepository {
 
     override val session: Flow<Session?> =
@@ -46,10 +48,11 @@ class RemoteAuthRepository @Inject constructor(
             )
         }
 
-    // Lo que me compartieron es de esta cuenta: al salir, fuera del móvil
+    // Lo que me compartieron y mis invitaciones son de esta cuenta: al salir, fuera del móvil
     override suspend fun logout() {
         tokenStore.clear()
         sharedSetlistDao.clear()
+        invitationStore.clear()
     }
 
     override suspend fun loadProfile(): ApiResult<Profile> =

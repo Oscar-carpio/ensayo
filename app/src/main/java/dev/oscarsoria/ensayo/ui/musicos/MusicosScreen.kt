@@ -2,6 +2,7 @@ package dev.oscarsoria.ensayo.ui.musicos
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -105,9 +106,9 @@ fun MusicosContent(
         ) {
             item {
                 Text(
-                    "Los músicos que añadas verán este setlist y sus canciones. " +
-                        "Si marcas «Editar», también podrán cambiar el orden, " +
-                        "la fecha y quitar canciones.",
+                    "Los músicos que añadas recibirán una invitación. Cuando la acepten " +
+                        "verán este setlist y sus canciones. Si marcas «Editar», también " +
+                        "podrán cambiar el orden, la fecha y quitar canciones.",
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(16.dp)
                 )
@@ -151,7 +152,7 @@ fun MusicosContent(
             }
             item {
                 Text(
-                    "Con acceso (${state.members.size})",
+                    "Músicos (${state.members.size})",
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(start = 16.dp, top = 24.dp, bottom = 4.dp)
                 )
@@ -167,7 +168,7 @@ fun MusicosContent(
                 }
             }
             items(state.members, key = { "member-${it.musician.id}" }) { member ->
-                MusicianRow(member.musician) {
+                MusicianRow(member.musician, pending = member.pending) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         // Pastilla marcada = puede editar; desmarcada = solo ver
                         FilterChip(
@@ -177,7 +178,9 @@ fun MusicosContent(
                             },
                             label = { Text("Editar") }
                         )
-                        TextButton(onClick = { onRemove(member) }) { Text("Quitar") }
+                        TextButton(onClick = { onRemove(member) }) {
+                            Text(if (member.pending) "Cancelar" else "Quitar")
+                        }
                     }
                 }
             }
@@ -185,27 +188,45 @@ fun MusicosContent(
     }
 }
 
+// pending = true: debajo del nombre sale "Invitación pendiente" en color ámbar
 @Composable
-private fun MusicianRow(musician: Musician, action: @Composable () -> Unit) {
+private fun MusicianRow(
+    musician: Musician,
+    pending: Boolean = false,
+    action: @Composable () -> Unit
+) {
     ListItem(
         leadingContent = {
             Icon(
                 painterResource(R.drawable.ic_person),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
+                tint = if (pending) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.primary
+                }
             )
         },
         headlineContent = { Text(musician.displayName) },
         supportingContent = {
-            // "Voz · Guitarra — ca***@gmail.com"
-            val instruments = musician.instruments.labels()
-            Text(
-                if (instruments.isEmpty()) {
-                    musician.maskedEmail
-                } else {
-                    "$instruments — ${musician.maskedEmail}"
+            Column {
+                if (pending) {
+                    Text(
+                        "Invitación pendiente",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
                 }
-            )
+                // "Voz · Guitarra — ca***@gmail.com"
+                val instruments = musician.instruments.labels()
+                Text(
+                    if (instruments.isEmpty()) {
+                        musician.maskedEmail
+                    } else {
+                        "$instruments — ${musician.maskedEmail}"
+                    }
+                )
+            }
         },
         trailingContent = action
     )

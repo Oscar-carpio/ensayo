@@ -1,5 +1,7 @@
 package dev.oscarsoria.ensayo.ui.inicio
 
+import dev.oscarsoria.ensayo.domain.model.Invitation
+import dev.oscarsoria.ensayo.domain.model.MemberRole
 import dev.oscarsoria.ensayo.domain.model.Setlist
 import dev.oscarsoria.ensayo.domain.model.SetlistItem
 import dev.oscarsoria.ensayo.domain.model.SharedSetlist
@@ -126,5 +128,23 @@ class InicioViewModelTest {
         assertEquals("Lidia", quick.first().ownerName)
         assertTrue(quick.first().isShared)
         assertFalse(quick.last().isShared)
+    }
+
+    @Test
+    fun `al abrir pregunta por invitaciones y las enseña en el aviso`() = runTest {
+        startCollecting()
+        assertEquals(1, sharing.invitationRefreshes)
+        assertTrue(viewModel.uiState.value.invitations.isEmpty())
+
+        sharing.invitations.value = listOf(
+            Invitation("s1", "Boda de Ana", null, 4, "Lidia", MemberRole.VIEWER, 1L),
+            Invitation("s2", "Ensayo", null, 2, "Mario", MemberRole.EDITOR, 2L)
+        )
+
+        val state = viewModel.uiState.value
+        assertEquals(2, state.invitations.size)
+        assertEquals("Tienes 2 invitaciones", state.invitationsTitle)
+        val onlyOne = state.copy(invitations = state.invitations.take(1))
+        assertEquals("Tienes 1 invitación", onlyOne.invitationsTitle)
     }
 }

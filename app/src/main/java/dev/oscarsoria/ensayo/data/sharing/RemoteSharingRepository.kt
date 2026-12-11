@@ -8,6 +8,7 @@ import dev.oscarsoria.ensayo.data.remote.dto.MemberRequestDto
 import dev.oscarsoria.ensayo.data.remote.dto.SetlistItemRequestDto
 import dev.oscarsoria.ensayo.data.remote.dto.SetlistRequestDto
 import dev.oscarsoria.ensayo.data.session.TokenStore
+import dev.oscarsoria.ensayo.domain.model.Invitation
 import dev.oscarsoria.ensayo.domain.model.Member
 import dev.oscarsoria.ensayo.domain.model.MemberRole
 import dev.oscarsoria.ensayo.domain.model.Musician
@@ -24,7 +25,8 @@ import retrofit2.HttpException
 class RemoteSharingRepository @Inject constructor(
     private val api: EnsayoApi,
     private val dao: SharedSetlistDao,
-    private val tokenStore: TokenStore
+    private val tokenStore: TokenStore,
+    private val invitationStore: InvitationStore
 ) : SharingRepository {
 
     override fun observeShared(): Flow<List<SharedSetlist>> =
@@ -42,7 +44,10 @@ class RemoteSharingRepository @Inject constructor(
     override suspend fun refreshShared(): ApiResult<Unit> {
         // Sin sesión no hay nada que pedir: ni lo intentamos
         if (tokenStore.currentToken() == null) return ApiResult.Success(Unit)
-        return apiCall { dao.replaceAllFrom(api.sharedSetlists()) }
+        return apiCall {
+            dao.replaceAllFrom(api.sharedSetlists())
+            invitationStore.replace(api.invitations().map { it.toInvitation() })
+        }
     }
 
     override suspend fun leave(setlistId: String): ApiResult<Unit> = apiCall {
@@ -70,6 +75,34 @@ class RemoteSharingRepository @Inject constructor(
         dao.replaceOne(saved.toEntity(), saved.toSongEntities())
     }
 
+    override fun observeInvitations(): Flow<List<Invitation>> = invitationStore.invitations
+
+    override suspend fun refreshInvitations(): ApiResult<Unit> {
+        if (tokenStore.currentToken() == null) return ApiResult.Success(Unit)
+        return apiCall { invitationStore.replace(api.invitations().map { it.toInvitation() }) }
+    }
+
+    override suspend fun acceptInvitation(setlistId: String): ApiResult<Unit> {
+        val result = apiCall(::invitationErrorMessage) {
+            // El servidor devuelve el setlist entero: lo guardamos ya en "Compartidos"
+            val accepted = api.acceptInvitation(setlistId)
+            dao.replaceOne(accepted.toEntity(), accepted.toSongEntities())
+            invitationStore.remove(setlistId)
+        }
+        // Si falló, volvemos a pedir la lista: si el dueño la había cancelado, desaparece.
+        // Si no hay internet, esto también falla y la invitación se queda para luego.
+        if (result is ApiResult.Failure) refreshInvitations()
+        return result
+    }
+
+    override suspend fun declineInvitation(setlistId: String): ApiResult<Unit> =
+        apiCall(::invitationErrorMessage) {
+            val response = api.declineInvitation(setlistId)
+            // 404: ya no existía (el dueño la canceló). Para nosotros, hecho
+            if (!response.isSuccessful && response.code() != 404) throw HttpException(response)
+            invitationStore.remove(setlistId)
+        }
+
     override suspend fun search(query: String): ApiResult<List<Musician>> =
         apiCall { api.searchUsers(query).map { it.toMusician() } }
 
@@ -94,6 +127,11 @@ class RemoteSharingRepository @Inject constructor(
 internal fun editErrorMessage(code: Int): String = when (code) {
     404 -> "Ya no puedes editar este setlist. Puede que el dueño te haya quitado el permiso."
     400 -> "Solo el dueño puede añadir canciones nuevas."
+    else -> defaultHttpMessage(code)
+}
+
+internal fun invitationErrorMessage(code: Int): String = when (code) {
+    404 -> "Esta invitación ya no existe. Puede que el dueño la haya cancelado."
     else -> defaultHttpMessage(code)
 }
 

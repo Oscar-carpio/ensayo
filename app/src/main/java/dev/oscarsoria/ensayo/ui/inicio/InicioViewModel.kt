@@ -14,12 +14,13 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 @HiltViewModel
 class InicioViewModel @Inject constructor(
     setlistRepository: SetlistRepository,
     songRepository: SongRepository,
-    sharing: SharingRepository,
+    private val sharing: SharingRepository,
     preferences: PreferencesRepository
 ) : ViewModel() {
 
@@ -31,12 +32,14 @@ class InicioViewModel @Inject constructor(
         preferences.favoriteSetlistIds
     ) { own, shared, ids -> QuickSetlists.build(own, shared, ids) }
 
+    // 5 flujos: justo el máximo de combine con tipos
     val uiState: StateFlow<InicioUiState> = combine(
         setlistRepository.observeUpcoming(from = EventDates.todayMillis()),
         songRepository.observeSongs(),
         preferences.favoriteSongIds,
-        quickSetlists
-    ) { events, songs, favoriteIds, quick ->
+        quickSetlists,
+        sharing.observeInvitations()
+    ) { events, songs, favoriteIds, quick, invitations ->
         InicioUiState(
             isLoading = false,
             greeting = EventDates.greeting(LocalTime.now().hour),
@@ -44,13 +47,20 @@ class InicioViewModel @Inject constructor(
             laterEvents = events.drop(1).take(MAX_LATER_EVENTS),
             favorites = songs.filter { it.id in favoriteIds },
             quickSetlists = quick,
-            songCount = songs.size
+            songCount = songs.size,
+            invitations = invitations
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = InicioUiState()
     )
+
+    init {
+        // Inicio es lo primero que ves al abrir la app: preguntamos si hay invitaciones.
+        // Sin sesión o sin internet no pasa nada: el aviso simplemente no sale.
+        viewModelScope.launch { sharing.refreshInvitations() }
+    }
 
     companion object {
         const val MAX_LATER_EVENTS = 3

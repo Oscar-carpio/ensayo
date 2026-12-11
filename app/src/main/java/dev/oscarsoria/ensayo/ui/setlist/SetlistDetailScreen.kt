@@ -56,6 +56,7 @@ fun SetlistDetailScreen(
     onSongClick: (String) -> Unit,
     onLiveMode: (setlistId: String, songId: String) -> Unit,
     onMusicians: (setlistId: String, name: String) -> Unit,
+    onNotes: (setlistId: String, name: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SetlistDetailViewModel = hiltViewModel()
 ) {
@@ -114,6 +115,11 @@ fun SetlistDetailScreen(
                             onClick = { onMusicians(success.setlist.id, success.setlist.name) }
                         ) {
                             Icon(painterResource(R.drawable.ic_group), "Compartir con músicos")
+                        }
+                        IconButton(
+                            onClick = { onNotes(success.setlist.id, success.setlist.name) }
+                        ) {
+                            Icon(painterResource(R.drawable.ic_edit_note), "Notas del grupo")
                         }
                     }
                     if (success != null && success.items.isNotEmpty()) {

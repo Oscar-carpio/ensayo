@@ -1,8 +1,11 @@
 package dev.oscarsoria.ensayo.data.remote
 
 import dev.oscarsoria.ensayo.data.remote.dto.CredentialsDto
+import dev.oscarsoria.ensayo.data.remote.dto.InvitationDto
 import dev.oscarsoria.ensayo.data.remote.dto.MemberDto
 import dev.oscarsoria.ensayo.data.remote.dto.MemberRequestDto
+import dev.oscarsoria.ensayo.data.remote.dto.NoteDto
+import dev.oscarsoria.ensayo.data.remote.dto.NoteRequestDto
 import dev.oscarsoria.ensayo.data.remote.dto.ProfileDto
 import dev.oscarsoria.ensayo.data.remote.dto.ProfileRequestDto
 import dev.oscarsoria.ensayo.data.remote.dto.RegisterDto
@@ -82,4 +85,27 @@ interface EnsayoApi {
         @Path("id") setlistId: String,
         @Body body: SetlistRequestDto
     ): SharedSetlistDto
+
+    // ----- Invitaciones (guía 24) -----
+    @GET("api/invitations")
+    suspend fun invitations(): List<InvitationDto>
+
+    @POST("api/invitations/{setlistId}/accept")
+    suspend fun acceptInvitation(@Path("setlistId") setlistId: String): SharedSetlistDto
+
+    @DELETE("api/invitations/{setlistId}")
+    suspend fun declineInvitation(@Path("setlistId") setlistId: String): Response<Unit>
+
+    // ----- Notas de grupo (guía 24) -----
+    @GET("api/setlists/{id}/notes")
+    suspend fun notes(@Path("id") setlistId: String): List<NoteDto>
+
+    @POST("api/setlists/{id}/notes")
+    suspend fun addNote(@Path("id") setlistId: String, @Body body: NoteRequestDto): NoteDto
+
+    @DELETE("api/setlists/{id}/notes/{noteId}")
+    suspend fun deleteNote(
+        @Path("id") setlistId: String,
+        @Path("noteId") noteId: String
+    ): Response<Unit>
 }

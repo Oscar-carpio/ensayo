@@ -55,6 +55,7 @@ fun CompartidoScreen(
     onBack: () -> Unit,
     onSongClick: (setlistId: String, songId: String) -> Unit,
     onLiveMode: (setlistId: String, songId: String) -> Unit,
+    onNotes: (setlistId: String, name: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CompartidoViewModel = hiltViewModel()
 ) {
@@ -103,6 +104,11 @@ fun CompartidoScreen(
                         }
                     }
                     if (success != null) {
+                        IconButton(
+                            onClick = { onNotes(viewModel.setlistId, success.setlist.name) }
+                        ) {
+                            Icon(painterResource(R.drawable.ic_edit_note), "Notas del grupo")
+                        }
                         TextButton(onClick = { confirmLeave = true }) { Text("Salir") }
                     }
                     if (success != null && success.items.isNotEmpty()) {
@@ -156,7 +162,7 @@ fun CompartidoScreen(
             onDismissRequest = { confirmLeave = false },
             title = { Text("¿Salir de este setlist?") },
             text = {
-                Text("Dejarás de verlo. Para volver, el dueño tendrá que añadirte otra vez.")
+                Text("Dejarás de verlo. Para volver, el dueño tendrá que invitarte otra vez.")
             },
             confirmButton = {
                 TextButton(onClick = {

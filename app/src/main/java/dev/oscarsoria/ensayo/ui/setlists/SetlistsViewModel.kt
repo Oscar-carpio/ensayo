@@ -7,8 +7,10 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.oscarsoria.ensayo.data.share.InvalidSetlistFileException
 import dev.oscarsoria.ensayo.data.share.SetlistFileCodec
 import dev.oscarsoria.ensayo.data.share.SetlistTransfer
+import dev.oscarsoria.ensayo.domain.model.Invitation
 import dev.oscarsoria.ensayo.domain.model.Setlist
 import dev.oscarsoria.ensayo.domain.model.SharedSetlist
+import dev.oscarsoria.ensayo.domain.repository.ApiResult
 import dev.oscarsoria.ensayo.domain.repository.PreferencesRepository
 import dev.oscarsoria.ensayo.domain.repository.SetlistRepository
 import dev.oscarsoria.ensayo.domain.repository.SharingRepository
@@ -63,10 +65,45 @@ class SetlistsViewModel @Inject constructor(
             initialValue = emptySet()
         )
 
+    // Invitaciones pendientes: salen arriba del todo con Aceptar y Rechazar
+    val invitations: StateFlow<List<Invitation>> = sharing.observeInvitations()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList()
+        )
+
+    // Resultado de aceptar o rechazar (null = no hay diálogo)
+    private val _invitationMessage = MutableStateFlow<String?>(null)
+    val invitationMessage: StateFlow<String?> = _invitationMessage.asStateFlow()
+
     init {
-        // Al abrir la pestaña preguntamos si hay algo nuevo compartido.
+        // Al abrir la pestaña preguntamos si hay algo nuevo compartido (y nuevas invitaciones).
         // Si falla (sin internet), se queda lo que ya había en Room.
         viewModelScope.launch { sharing.refreshShared() }
+    }
+
+    fun accept(invitation: Invitation) {
+        viewModelScope.launch {
+            val result = sharing.acceptInvitation(invitation.setlistId)
+            _invitationMessage.value = when (result) {
+                is ApiResult.Success ->
+                    "Ya tienes «${invitation.setlistName}» en Compartidos conmigo."
+                is ApiResult.Failure -> result.message
+            }
+        }
+    }
+
+    fun decline(invitation: Invitation) {
+        viewModelScope.launch {
+            val result = sharing.declineInvitation(invitation.setlistId)
+            // Si va bien no hace falta avisar: la invitación simplemente desaparece
+            if (result is ApiResult.Failure) _invitationMessage.value = result.message
+        }
+    }
+
+    fun dismissInvitationMessage() {
+        _invitationMessage.value = null
     }
 
     fun onQueryChange(text: String) {

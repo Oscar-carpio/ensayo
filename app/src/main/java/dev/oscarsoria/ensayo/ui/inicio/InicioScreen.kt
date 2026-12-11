@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.oscarsoria.ensayo.R
+import dev.oscarsoria.ensayo.domain.model.Invitation
 import dev.oscarsoria.ensayo.domain.model.Song
 import dev.oscarsoria.ensayo.domain.model.UpcomingEvent
 import dev.oscarsoria.ensayo.domain.util.EventDates
@@ -89,6 +90,15 @@ fun InicioContent(
             )
         }
 
+        // El aviso solo sale si alguien te ha invitado a su setlist
+        if (state.invitations.isNotEmpty()) {
+            InvitationsBanner(
+                title = state.invitationsTitle,
+                invitations = state.invitations,
+                onClick = onGoToSetlists
+            )
+        }
+
         SectionTitle("Acceso rápido")
         if (state.quickSetlists.isEmpty()) {
             Text(
@@ -140,6 +150,45 @@ fun InicioContent(
                     FavoriteCard(song, onClick = { onSongClick(song.id) })
                 }
             }
+        }
+    }
+}
+
+// Tarjeta ámbar: "Tienes 2 invitaciones · Lidia te invita a Domingo"
+@Composable
+private fun InvitationsBanner(title: String, invitations: List<Invitation>, onClick: () -> Unit) {
+    val first = invitations.first()
+    Card(
+        onClick = onClick,
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(R.drawable.ic_group), contentDescription = null)
+            Column(
+                Modifier
+                    .weight(1f)
+                    .padding(horizontal = 12.dp)
+            ) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "${first.ownerName} te invita a «${first.setlistName}»",
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Text("Ver", style = MaterialTheme.typography.labelLarge)
         }
     }
 }

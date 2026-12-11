@@ -11,6 +11,9 @@ interface PreferencesRepository {
     // Ids de las canciones marcadas con estrella en este móvil
     val favoriteSongIds: Flow<Set<String>>
 
+    // Ids de los setlists con estrella (míos o compartidos): acceso rápido en Inicio
+    val favoriteSetlistIds: Flow<Set<String>>
+
     // Claro, oscuro o lo que diga el móvil
     val themeMode: Flow<ThemeMode>
 
@@ -19,6 +22,8 @@ interface PreferencesRepository {
     suspend fun setNotation(notation: Notation)
 
     suspend fun toggleFavorite(songId: String)
+
+    suspend fun toggleFavoriteSetlist(setlistId: String)
 
     suspend fun setThemeMode(mode: ThemeMode)
 

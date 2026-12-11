@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.oscarsoria.ensayo.domain.repository.PreferencesRepository
 import dev.oscarsoria.ensayo.domain.repository.SetlistRepository
+import dev.oscarsoria.ensayo.domain.repository.SharingRepository
 import dev.oscarsoria.ensayo.domain.repository.SongRepository
 import dev.oscarsoria.ensayo.domain.util.EventDates
 import java.time.LocalTime
@@ -18,20 +19,31 @@ import kotlinx.coroutines.flow.stateIn
 class InicioViewModel @Inject constructor(
     setlistRepository: SetlistRepository,
     songRepository: SongRepository,
+    sharing: SharingRepository,
     preferences: PreferencesRepository
 ) : ViewModel() {
+
+    // combine con tipos llega hasta 5 flujos. Para no pasarnos, primero juntamos
+    // en una sola lista todo lo de los setlists favoritos
+    private val quickSetlists = combine(
+        setlistRepository.observeSetlists(),
+        sharing.observeShared(),
+        preferences.favoriteSetlistIds
+    ) { own, shared, ids -> QuickSetlists.build(own, shared, ids) }
 
     val uiState: StateFlow<InicioUiState> = combine(
         setlistRepository.observeUpcoming(from = EventDates.todayMillis()),
         songRepository.observeSongs(),
-        preferences.favoriteSongIds
-    ) { events, songs, favoriteIds ->
+        preferences.favoriteSongIds,
+        quickSetlists
+    ) { events, songs, favoriteIds, quick ->
         InicioUiState(
             isLoading = false,
             greeting = EventDates.greeting(LocalTime.now().hour),
             nextEvent = events.firstOrNull(),
             laterEvents = events.drop(1).take(MAX_LATER_EVENTS),
             favorites = songs.filter { it.id in favoriteIds },
+            quickSetlists = quick,
             songCount = songs.size
         )
     }.stateIn(

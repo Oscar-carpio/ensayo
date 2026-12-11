@@ -49,8 +49,13 @@ object SetlistsRoute
 data class SetlistDetailRoute(val id: String)
 
 // sharedSetlistId != null: la canción es de un setlist que me compartieron (solo lectura)
+// setlistId != null: la abrí desde uno de MIS setlists (el directo recorrerá ese setlist)
 @Serializable
-data class CancionRoute(val id: String, val sharedSetlistId: String? = null)
+data class CancionRoute(
+    val id: String,
+    val sharedSetlistId: String? = null,
+    val setlistId: String? = null
+)
 
 // Pantalla para compartir uno de MIS setlists con otros músicos
 @Serializable
@@ -147,7 +152,15 @@ fun EnsayoNavHost(modifier: Modifier = Modifier) {
                 InicioScreen(
                     onEventClick = { id -> navController.navigate(SetlistDetailRoute(id)) },
                     onSongClick = { id -> navController.navigate(CancionRoute(id)) },
-                    onGoToSetlists = { navController.navigateToTab(SetlistsRoute) }
+                    onGoToSetlists = { navController.navigateToTab(SetlistsRoute) },
+                    onQuickSetlistClick = { setlist ->
+                        val route = if (setlist.isShared) {
+                            CompartidoRoute(setlist.id)
+                        } else {
+                            SetlistDetailRoute(setlist.id)
+                        }
+                        navController.navigate(route)
+                    }
                 )
             }
             composable<RepertorioRoute> {
@@ -162,10 +175,13 @@ fun EnsayoNavHost(modifier: Modifier = Modifier) {
                     onSharedClick = { id -> navController.navigate(CompartidoRoute(id)) }
                 )
             }
-            composable<SetlistDetailRoute> {
+            composable<SetlistDetailRoute> { entry ->
+                val setlistId = entry.toRoute<SetlistDetailRoute>().id
                 SetlistDetailScreen(
                     onBack = { navController.popBackStack() },
-                    onSongClick = { id -> navController.navigate(CancionRoute(id)) },
+                    onSongClick = { id ->
+                        navController.navigate(CancionRoute(id, setlistId = setlistId))
+                    },
                     onLiveMode = { setlistId, songId ->
                         navController.navigate(DirectoRoute(songId, setlistId = setlistId))
                     },
@@ -197,11 +213,14 @@ fun EnsayoNavHost(modifier: Modifier = Modifier) {
                     onEdit = { id -> navController.navigate(EditorRoute(id)) },
                     onLiveMode = { id, semitones ->
                         val sharedId = route.sharedSetlistId
-                        // De una canción compartida, el directo recorre todo ese setlist
-                        val target = if (sharedId != null) {
-                            DirectoRoute(id, setlistId = sharedId, shared = true)
-                        } else {
-                            DirectoRoute(id, semitones)
+                        val ownSetlistId = route.setlistId
+                        // Si la abrí desde un setlist, el directo recorre todo ese setlist
+                        // empezando por esta canción. Si no, solo esta canción.
+                        val target = when {
+                            sharedId != null ->
+                                DirectoRoute(id, setlistId = sharedId, shared = true)
+                            ownSetlistId != null -> DirectoRoute(id, setlistId = ownSetlistId)
+                            else -> DirectoRoute(id, semitones)
                         }
                         navController.navigate(target)
                     }
@@ -210,8 +229,9 @@ fun EnsayoNavHost(modifier: Modifier = Modifier) {
             composable<EditorRoute> {
                 EditorScreen(onDone = { navController.popBackStack() })
             }
-            composable<DirectoRoute> {
-                DirectoScreen(onExit = { navController.popBackStack() })
+            composable<DirectoRoute> { entry ->
+                val route = entry.toRoute<DirectoRoute>()
+                DirectoScreen(onExit = { navController.exitLiveMode(route) })
             }
             composable<HerramientasRoute> {
                 HerramientasScreen(
@@ -243,6 +263,34 @@ fun EnsayoNavHost(modifier: Modifier = Modifier) {
                 CuentaScreen()
             }
         }
+    }
+}
+
+/**
+ * Al salir del directo de un setlist vamos directos a ese setlist, aunque hayamos
+ * entrado desde la ficha de una canción (Setlist → Canción → Directo → Setlist).
+ * popBackStack<T>(inclusive = false) quita pantallas hasta dejar arriba la última T.
+ */
+private fun NavHostController.exitLiveMode(route: DirectoRoute) {
+    val setlistId = route.setlistId
+    if (setlistId == null) {
+        // Canción suelta: volvemos a su ficha, como antes
+        popBackStack()
+        return
+    }
+    val found = if (route.shared) {
+        popBackStack<CompartidoRoute>(inclusive = false)
+    } else {
+        popBackStack<SetlistDetailRoute>(inclusive = false)
+    }
+    // Por si el setlist no estaba en la pila: lo abrimos y quitamos el directo
+    if (!found) {
+        val target: Any = if (route.shared) {
+            CompartidoRoute(setlistId)
+        } else {
+            SetlistDetailRoute(setlistId)
+        }
+        navigate(target) { popUpTo<DirectoRoute> { inclusive = true } }
     }
 }
 

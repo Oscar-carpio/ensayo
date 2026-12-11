@@ -17,7 +17,7 @@ sealed interface DirectoUiState {
         val position: Int = 1,
         val total: Int = 1,
         val nextTitle: String? = null,
-        // null si la canción no tiene BPM: entonces no hay cuenta ni pulso
+        // ya no se enseña: Solo marca el tempo del metrónomo, mull=sin metronomo.
         val bpm: Int? = null
     ) : DirectoUiState
 }

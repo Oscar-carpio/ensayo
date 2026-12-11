@@ -55,6 +55,7 @@ fun SetlistsScreen(
 ) {
     val setlists by viewModel.setlists.collectAsStateWithLifecycle()
     val shared by viewModel.shared.collectAsStateWithLifecycle()
+    val favoriteIds by viewModel.favoriteIds.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
     val importMessage by viewModel.importMessage.collectAsStateWithLifecycle()
     var showDialog by rememberSaveable { mutableStateOf(false) }
@@ -69,6 +70,8 @@ fun SetlistsScreen(
         SetlistsContent(
             setlists = setlists,
             shared = shared,
+            favoriteIds = favoriteIds,
+            onToggleFavorite = viewModel::toggleFavorite,
             onSharedClick = onSharedClick,
             query = query,
             onQueryChange = viewModel::onQueryChange,
@@ -113,6 +116,8 @@ fun SetlistsScreen(
 fun SetlistsContent(
     setlists: List<Setlist>,
     shared: List<SharedSetlist>,
+    favoriteIds: Set<String>,
+    onToggleFavorite: (String) -> Unit,
     onSharedClick: (String) -> Unit,
     query: String,
     onQueryChange: (String) -> Unit,
@@ -150,7 +155,7 @@ fun SetlistsContent(
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         )
         if (shared.isNotEmpty()) {
-            SharedSection(shared, onSharedClick)
+            SharedSection(shared, favoriteIds, onToggleFavorite, onSharedClick)
             Text(
                 "Mis setlists",
                 style = MaterialTheme.typography.titleMedium,
@@ -158,7 +163,8 @@ fun SetlistsContent(
             )
         }
         when {
-            setlists.isNotEmpty() -> SetlistList(setlists, onSetlistClick, onDelete)
+            setlists.isNotEmpty() ->
+                SetlistList(setlists, favoriteIds, onToggleFavorite, onSetlistClick, onDelete)
             query.isBlank() -> CenteredMessage("Todavía no hay setlists.\nCrea uno con «Nuevo».")
             else -> CenteredMessage("Ningún setlist coincide con «$query».")
         }
@@ -168,6 +174,8 @@ fun SetlistsContent(
 @Composable
 private fun SetlistList(
     setlists: List<Setlist>,
+    favoriteIds: Set<String>,
+    onToggleFavorite: (String) -> Unit,
     onSetlistClick: (String) -> Unit,
     onDelete: (String) -> Unit
 ) {
@@ -186,7 +194,13 @@ private fun SetlistList(
                     )
                 },
                 trailingContent = {
-                    TextButton(onClick = { onDelete(setlist.id) }) { Text("Borrar") }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        FavoriteButton(
+                            isFavorite = setlist.id in favoriteIds,
+                            onClick = { onToggleFavorite(setlist.id) }
+                        )
+                        TextButton(onClick = { onDelete(setlist.id) }) { Text("Borrar") }
+                    }
                 },
                 modifier = Modifier.clickable { onSetlistClick(setlist.id) }
             )
@@ -196,7 +210,12 @@ private fun SetlistList(
 
 // Pocos elementos: un Column normal basta (no hace falta otra LazyColumn)
 @Composable
-private fun SharedSection(shared: List<SharedSetlist>, onSharedClick: (String) -> Unit) {
+private fun SharedSection(
+    shared: List<SharedSetlist>,
+    favoriteIds: Set<String>,
+    onToggleFavorite: (String) -> Unit,
+    onSharedClick: (String) -> Unit
+) {
     Text(
         "Compartidos conmigo",
         style = MaterialTheme.typography.titleMedium,
@@ -216,8 +235,30 @@ private fun SharedSection(shared: List<SharedSetlist>, onSharedClick: (String) -
                     tint = MaterialTheme.colorScheme.secondary
                 )
             },
+            trailingContent = {
+                FavoriteButton(
+                    isFavorite = setlist.id in favoriteIds,
+                    onClick = { onToggleFavorite(setlist.id) }
+                )
+            },
             modifier = Modifier.clickable { onSharedClick(setlist.id) }
         )
+    }
+}
+
+// La misma estrella que en Repertorio: rellena si es favorito
+@Composable
+private fun FavoriteButton(isFavorite: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        if (isFavorite) {
+            Icon(
+                painterResource(R.drawable.ic_star),
+                contentDescription = "Quitar de acceso rápido",
+                tint = MaterialTheme.colorScheme.secondary
+            )
+        } else {
+            Icon(painterResource(R.drawable.ic_star_border), "Añadir a acceso rápido")
+        }
     }
 }
 

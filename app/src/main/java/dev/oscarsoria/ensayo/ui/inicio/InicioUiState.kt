@@ -11,5 +11,7 @@ data class InicioUiState(
     // Los siguientes, para la lista "Más adelante"
     val laterEvents: List<UpcomingEvent> = emptyList(),
     val favorites: List<Song> = emptyList(),
+    // Setlists con estrella, para abrirlos de un toque
+    val quickSetlists: List<QuickSetlist> = emptyList(),
     val songCount: Int = 0
 )

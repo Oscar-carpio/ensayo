@@ -41,6 +41,16 @@ interface SetlistDao {
     )
     fun observeSongs(setlistId: String): Flow<List<SetlistSongWithSong>>
 
+    // En qué setlists (sin borrar) está ya una canción
+    @Query(
+        """
+        SELECT setlist_songs.setlistId FROM setlist_songs
+        INNER JOIN setlists ON setlists.id = setlist_songs.setlistId
+        WHERE setlist_songs.songId = :songId AND setlists.deleted = 0
+        """
+    )
+    fun observeSetlistIdsWithSong(songId: String): Flow<List<String>>
+
     @Upsert
     suspend fun upsert(setlist: SetlistEntity)
 

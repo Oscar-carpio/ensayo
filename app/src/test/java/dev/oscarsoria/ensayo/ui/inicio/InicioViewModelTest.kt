@@ -2,10 +2,12 @@ package dev.oscarsoria.ensayo.ui.inicio
 
 import dev.oscarsoria.ensayo.domain.model.Setlist
 import dev.oscarsoria.ensayo.domain.model.SetlistItem
+import dev.oscarsoria.ensayo.domain.model.SharedSetlist
 import dev.oscarsoria.ensayo.domain.model.Song
 import dev.oscarsoria.ensayo.domain.util.EventDates
 import dev.oscarsoria.ensayo.testing.FakePreferencesRepository
 import dev.oscarsoria.ensayo.testing.FakeSetlistRepository
+import dev.oscarsoria.ensayo.testing.FakeSharingRepository
 import dev.oscarsoria.ensayo.testing.FakeSongRepository
 import dev.oscarsoria.ensayo.testing.MainDispatcherRule
 import java.time.LocalDate
@@ -31,6 +33,7 @@ class InicioViewModelTest {
     private val setlists = FakeSetlistRepository()
     private val songs = FakeSongRepository()
     private val preferences = FakePreferencesRepository()
+    private val sharing = FakeSharingRepository()
     private lateinit var viewModel: InicioViewModel
 
     private val today = LocalDate.now()
@@ -45,7 +48,7 @@ class InicioViewModelTest {
 
     @Before
     fun setUp() {
-        viewModel = InicioViewModel(setlists, songs, preferences)
+        viewModel = InicioViewModel(setlists, songs, sharing, preferences)
     }
 
     private fun TestScope.startCollecting() {
@@ -99,5 +102,29 @@ class InicioViewModelTest {
 
         assertEquals(listOf(song), viewModel.uiState.value.favorites)
         assertEquals(2, viewModel.uiState.value.songCount)
+    }
+
+    @Test
+    fun `acceso rápido junta mis setlists y los compartidos con estrella`() = runTest {
+        val deLidia = SharedSetlist(
+            id = "s1",
+            name = "Boda de Ana",
+            date = null,
+            ownerName = "Lidia",
+            songCount = 4
+        )
+        setlists.emit(listOf(concierto, sinFecha))
+        sharing.shared.value = listOf(deLidia)
+        startCollecting()
+        assertTrue(viewModel.uiState.value.quickSetlists.isEmpty())
+
+        preferences.toggleFavoriteSetlist(concierto.id)
+        preferences.toggleFavoriteSetlist(deLidia.id)
+
+        val quick = viewModel.uiState.value.quickSetlists
+        assertEquals(listOf("Boda de Ana", "Concierto"), quick.map { it.name })
+        assertEquals("Lidia", quick.first().ownerName)
+        assertTrue(quick.first().isShared)
+        assertFalse(quick.last().isShared)
     }
 }

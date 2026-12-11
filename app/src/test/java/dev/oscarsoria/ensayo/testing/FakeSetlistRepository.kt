@@ -31,6 +31,10 @@ class FakeSetlistRepository : SetlistRepository {
     override fun observeItems(setlistId: String): Flow<List<SetlistItem>> =
         items.map { it[setlistId].orEmpty() }
 
+    override fun observeSetlistIdsWithSong(songId: String): Flow<Set<String>> = items.map { map ->
+        map.filterValues { list -> list.any { it.song.id == songId } }.keys
+    }
+
     // Hace lo mismo que la consulta SQL: con fecha >= from, ordenados por fecha
     override fun observeUpcoming(from: Long): Flow<List<UpcomingEvent>> =
         combine(setlists, items) { list, songs ->

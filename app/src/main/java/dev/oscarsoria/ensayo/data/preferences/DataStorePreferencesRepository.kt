@@ -32,6 +32,9 @@ class DataStorePreferencesRepository @Inject constructor(
     override val favoriteSongIds: Flow<Set<String>> = safeData
         .map { prefs -> prefs[FAVORITES] ?: emptySet() }
 
+    override val favoriteSetlistIds: Flow<Set<String>> = safeData
+        .map { prefs -> prefs[FAVORITE_SETLISTS] ?: emptySet() }
+
     override val themeMode: Flow<ThemeMode> = safeData
         .map { prefs -> prefs[THEME_MODE].toThemeMode() }
 
@@ -49,9 +52,18 @@ class DataStorePreferencesRepository @Inject constructor(
 
     // Si ya era favorita la quita; si no, la añade
     override suspend fun toggleFavorite(songId: String) {
+        toggleInSet(FAVORITES, songId)
+    }
+
+    override suspend fun toggleFavoriteSetlist(setlistId: String) {
+        toggleInSet(FAVORITE_SETLISTS, setlistId)
+    }
+
+    // Lo mismo para canciones y setlists: cambia la clave que le pases
+    private suspend fun toggleInSet(key: Preferences.Key<Set<String>>, id: String) {
         dataStore.edit { prefs ->
-            val current = prefs[FAVORITES] ?: emptySet()
-            prefs[FAVORITES] = if (songId in current) current - songId else current + songId
+            val current = prefs[key] ?: emptySet()
+            prefs[key] = if (id in current) current - id else current + id
         }
     }
 
@@ -70,6 +82,7 @@ class DataStorePreferencesRepository @Inject constructor(
         val FONT_SIZE = intPreferencesKey("font_size")
         val NOTATION = stringPreferencesKey("notation")
         val FAVORITES = stringSetPreferencesKey("favorite_song_ids")
+        val FAVORITE_SETLISTS = stringSetPreferencesKey("favorite_setlist_ids")
         val THEME_MODE = stringPreferencesKey("theme_mode")
     }
 }

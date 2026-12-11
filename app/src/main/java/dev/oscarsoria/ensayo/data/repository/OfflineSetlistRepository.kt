@@ -31,6 +31,9 @@ class OfflineSetlistRepository @Inject constructor(private val dao: SetlistDao) 
             }
         }
 
+    override fun observeSetlistIdsWithSong(songId: String): Flow<Set<String>> =
+        dao.observeSetlistIdsWithSong(songId).map { it.toSet() }
+
     override fun observeUpcoming(from: Long): Flow<List<UpcomingEvent>> =
         dao.observeUpcoming(from).map { rows ->
             rows.map { UpcomingEvent(setlist = it.setlist.toDomain(), songCount = it.songCount) }

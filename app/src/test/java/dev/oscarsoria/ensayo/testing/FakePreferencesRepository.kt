@@ -11,11 +11,13 @@ class FakePreferencesRepository : PreferencesRepository {
     private val fontSizeFlow = MutableStateFlow(PreferencesRepository.DEFAULT_FONT_SIZE)
     private val notationFlow = MutableStateFlow(Notation.AMERICAN)
     private val favoritesFlow = MutableStateFlow<Set<String>>(emptySet())
+    private val favoriteSetlistsFlow = MutableStateFlow<Set<String>>(emptySet())
     private val themeModeFlow = MutableStateFlow(ThemeMode.SYSTEM)
 
     override val fontSize: Flow<Int> = fontSizeFlow
     override val notation: Flow<Notation> = notationFlow
     override val favoriteSongIds: Flow<Set<String>> = favoritesFlow
+    override val favoriteSetlistIds: Flow<Set<String>> = favoriteSetlistsFlow
     override val themeMode: Flow<ThemeMode> = themeModeFlow
 
     override suspend fun setFontSize(size: Int) {
@@ -28,6 +30,10 @@ class FakePreferencesRepository : PreferencesRepository {
 
     override suspend fun toggleFavorite(songId: String) {
         favoritesFlow.update { if (songId in it) it - songId else it + songId }
+    }
+
+    override suspend fun toggleFavoriteSetlist(setlistId: String) {
+        favoriteSetlistsFlow.update { if (setlistId in it) it - setlistId else it + setlistId }
     }
 
     override suspend fun setThemeMode(mode: ThemeMode) {

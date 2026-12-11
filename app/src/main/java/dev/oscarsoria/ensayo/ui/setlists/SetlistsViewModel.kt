@@ -9,6 +9,7 @@ import dev.oscarsoria.ensayo.data.share.SetlistFileCodec
 import dev.oscarsoria.ensayo.data.share.SetlistTransfer
 import dev.oscarsoria.ensayo.domain.model.Setlist
 import dev.oscarsoria.ensayo.domain.model.SharedSetlist
+import dev.oscarsoria.ensayo.domain.repository.PreferencesRepository
 import dev.oscarsoria.ensayo.domain.repository.SetlistRepository
 import dev.oscarsoria.ensayo.domain.repository.SharingRepository
 import java.io.IOException
@@ -25,7 +26,8 @@ import kotlinx.coroutines.launch
 class SetlistsViewModel @Inject constructor(
     private val repository: SetlistRepository,
     private val transfer: SetlistTransfer,
-    private val sharing: SharingRepository
+    private val sharing: SharingRepository,
+    private val preferences: PreferencesRepository
 ) : ViewModel() {
 
     private val _query = MutableStateFlow("")
@@ -53,6 +55,14 @@ class SetlistsViewModel @Inject constructor(
             initialValue = emptyList()
         )
 
+    // Ids con estrella: salen en "Acceso rápido" de Inicio
+    val favoriteIds: StateFlow<Set<String>> = preferences.favoriteSetlistIds
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptySet()
+        )
+
     init {
         // Al abrir la pestaña preguntamos si hay algo nuevo compartido.
         // Si falla (sin internet), se queda lo que ya había en Room.
@@ -68,6 +78,10 @@ class SetlistsViewModel @Inject constructor(
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return
         viewModelScope.launch { repository.save(Setlist(name = trimmed, date = date)) }
+    }
+
+    fun toggleFavorite(id: String) {
+        viewModelScope.launch { preferences.toggleFavoriteSetlist(id) }
     }
 
     fun delete(id: String) {

@@ -11,14 +11,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,13 +41,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.oscarsoria.ensayo.R
 import dev.oscarsoria.ensayo.domain.chordpro.Transposer
 import dev.oscarsoria.ensayo.domain.model.SetlistItem
-import dev.oscarsoria.ensayo.domain.model.Song
 import dev.oscarsoria.ensayo.domain.util.EventDates
 import dev.oscarsoria.ensayo.ui.components.EventDatePickerDialog
 
@@ -65,7 +60,8 @@ fun SetlistDetailScreen(
     viewModel: SetlistDetailViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var showAddDialog by rememberSaveable { mutableStateOf(false) }
+    val addQuery by viewModel.addQuery.collectAsStateWithLifecycle()
+    var showAddSheet by rememberSaveable { mutableStateOf(false) }
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     val success = uiState as? SetlistDetailUiState.Success
     val context = LocalContext.current
@@ -137,7 +133,7 @@ fun SetlistDetailScreen(
         },
         floatingActionButton = {
             if (success != null) {
-                ExtendedFloatingActionButton(onClick = { showAddDialog = true }) {
+                ExtendedFloatingActionButton(onClick = { showAddSheet = true }) {
                     Text("+ Canción")
                 }
             }
@@ -171,11 +167,17 @@ fun SetlistDetailScreen(
         )
     }
 
-    if (showAddDialog && success != null) {
-        AddSongDialog(
-            songs = success.availableSongs,
-            onSongSelected = viewModel::addSong,
-            onDismiss = { showAddDialog = false }
+    if (showAddSheet && success != null) {
+        AddSongSheet(
+            state = success,
+            query = addQuery,
+            onQueryChange = viewModel::onAddQueryChange,
+            onAdd = viewModel::addSong,
+            onDismiss = {
+                showAddSheet = false
+                // La próxima vez que lo abras, el buscador sale limpio
+                viewModel.onAddQueryChange("")
+            }
         )
     }
 }
@@ -239,34 +241,6 @@ fun SetlistDetailContent(
             }
         }
     }
-}
-
-@Composable
-private fun AddSongDialog(
-    songs: List<Song>,
-    onSongSelected: (String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Añadir canción") },
-        text = {
-            if (songs.isEmpty()) {
-                Text("Todas las canciones ya están en este setlist.")
-            } else {
-                LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
-                    items(songs, key = { it.id }) { song ->
-                        ListItem(
-                            headlineContent = { Text(song.title) },
-                            supportingContent = { Text("Tono: ${song.musicalKey}") },
-                            modifier = Modifier.clickable { onSongSelected(song.id) }
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Cerrar") } }
-    )
 }
 
 private fun keyLabel(item: SetlistItem): String {

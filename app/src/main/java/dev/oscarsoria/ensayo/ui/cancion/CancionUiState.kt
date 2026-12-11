@@ -2,6 +2,7 @@ package dev.oscarsoria.ensayo.ui.cancion
 
 import dev.oscarsoria.ensayo.domain.chordpro.ChordLine
 import dev.oscarsoria.ensayo.domain.chordpro.Notation
+import dev.oscarsoria.ensayo.domain.model.Setlist
 import dev.oscarsoria.ensayo.domain.model.Song
 
 sealed interface CancionUiState {
@@ -21,3 +22,6 @@ sealed interface CancionUiState {
         val canEdit: Boolean = true
     ) : CancionUiState
 }
+
+// Una fila de «Añadir a setlist…»: el setlist y si la canción ya está dentro
+data class SetlistChoice(val setlist: Setlist, val containsSong: Boolean)

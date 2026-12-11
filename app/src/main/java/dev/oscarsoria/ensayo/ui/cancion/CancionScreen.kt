@@ -24,13 +24,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,10 +63,20 @@ fun CancionScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val fontSize by viewModel.fontSize.collectAsStateWithLifecycle()
+    val setlistChoices by viewModel.setlistChoices.collectAsStateWithLifecycle()
     val success = uiState as? CancionUiState.Success
     val song = success?.song
+    var showSetlistPicker by rememberSaveable { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    // "Añadida a 2 setlists" aparece abajo unos segundos
+    LaunchedEffect(Unit) {
+        viewModel.messages.collect { snackbarHostState.showSnackbar(it) }
+    }
+
     Scaffold(
         modifier = modifier,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(song?.title ?: "") },
@@ -80,6 +94,9 @@ fun CancionScreen(
                     TextButton(onClick = viewModel::decreaseFontSize) { Text("A−") }
                     TextButton(onClick = viewModel::increaseFontSize) { Text("A+") }
                     if (song != null && success?.canEdit == true) {
+                        IconButton(onClick = { showSetlistPicker = true }) {
+                            Icon(painterResource(R.drawable.ic_playlist_add), "Añadir a setlist")
+                        }
                         TextButton(onClick = { onEdit(song.id) }) { Text("Editar") }
                     }
                 }
@@ -95,6 +112,15 @@ fun CancionScreen(
             onToggleNotation = viewModel::toggleNotation,
             onLiveMode = { success?.let { onLiveMode(it.song.id, it.semitones) } },
             modifier = Modifier.padding(innerPadding)
+        )
+    }
+
+    if (showSetlistPicker && song != null) {
+        SetlistPickerSheet(
+            songTitle = song.title,
+            choices = setlistChoices,
+            onSave = viewModel::saveSetlists,
+            onDismiss = { showSetlistPicker = false }
         )
     }
 }

@@ -79,36 +79,31 @@ class DirectoViewModel @Inject constructor(
     private val _speed = MutableStateFlow(DEFAULT_SPEED)
     val speed: StateFlow<Int> = _speed.asStateFlow()
 
-    // El metrónomo va antes que countIn y beat: en Kotlin las propiedades se crean en orden
+    // El metrónomo va antes que beat: en Kotlin las propiedades se crean en orden
     private val metronome = Metronome(viewModelScope, clickPlayer)
-    val countIn: StateFlow<Int?> = metronome.countIn
     val beat: StateFlow<Int?> = metronome.beat
     val soundEnabled: StateFlow<Boolean> = metronome.soundEnabled
 
-    private val _pulseEnabled = MutableStateFlow(true)
-    val pulseEnabled: StateFlow<Boolean> = _pulseEnabled.asStateFlow()
+    // Apagado al entrar: el músico lo enciende a mano si lo quiere
+    private val _metronomeOn = MutableStateFlow(false)
+    val metronomeOn: StateFlow<Boolean> = _metronomeOn.asStateFlow()
 
+    // Play/Pausa solo mueve la letra. Sin cuenta atrás: arranca al momento
     fun togglePlay() {
-        if (_isPlaying.value || metronome.isCountingIn) {
-            pause()
-            return
-        }
-        val bpm = (uiState.value as? DirectoUiState.Success)?.bpm
-        if (bpm == null) {
-            _isPlaying.value = true
-            return
-        }
-        // Primero cuenta 1, 2, 3, 4 y, al terminar, arranca el autoscroll
-        metronome.start(bpm, withCountIn = true) { _isPlaying.value = true }
+        _isPlaying.update { !it }
     }
 
     fun pause() {
         _isPlaying.value = false
-        metronome.stop()
     }
 
-    fun togglePulse() {
-        _pulseEnabled.update { !it }
+    // Enciende o apaga el metrónomo. Va aparte del autoscroll
+    fun toggleMetronome() {
+        if (_metronomeOn.value) {
+            stopMetronome()
+        } else {
+            startMetronome()
+        }
     }
 
     fun toggleSound() {
@@ -131,8 +126,27 @@ class DirectoViewModel @Inject constructor(
         val target = queue.value?.songIdAt(currentSongId.value, step) ?: return
         // Cada canción empieza parada: el músico decide cuándo arrancar
         pause()
+        val wasOn = _metronomeOn.value
+        stopMetronome()
         currentSongId.value = target
+        // Si el metrónomo estaba encendido, sigue con el tempo de la canción nueva
+        if (wasOn) startMetronome()
     }
+
+    private fun startMetronome() {
+        val bpm = currentBpm() ?: return
+        metronome.start(bpm, withCountIn = false) {}
+        _metronomeOn.value = true
+    }
+
+    private fun stopMetronome() {
+        metronome.stop()
+        _metronomeOn.value = false
+    }
+
+    // Lo leemos de la cola y no de uiState: así vale aunque nadie esté mirando la pantalla
+    private fun currentBpm(): Int? =
+        queue.value?.firstOrNull { it.song.id == currentSongId.value }?.song?.bpm
 
     // El ViewModel muere al salir del directo: paramos el metrónomo y soltamos el audio
     override fun onCleared() {

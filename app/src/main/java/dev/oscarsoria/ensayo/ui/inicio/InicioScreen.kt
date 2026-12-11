@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -26,11 +27,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.oscarsoria.ensayo.R
 import dev.oscarsoria.ensayo.domain.model.Song
 import dev.oscarsoria.ensayo.domain.model.UpcomingEvent
 import dev.oscarsoria.ensayo.domain.util.EventDates
@@ -40,6 +43,7 @@ fun InicioScreen(
     onEventClick: (String) -> Unit,
     onSongClick: (String) -> Unit,
     onGoToSetlists: () -> Unit,
+    onQuickSetlistClick: (QuickSetlist) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: InicioViewModel = hiltViewModel()
 ) {
@@ -49,6 +53,7 @@ fun InicioScreen(
         onEventClick = onEventClick,
         onSongClick = onSongClick,
         onGoToSetlists = onGoToSetlists,
+        onQuickSetlistClick = onQuickSetlistClick,
         modifier = modifier
     )
 }
@@ -59,6 +64,7 @@ fun InicioContent(
     onEventClick: (String) -> Unit,
     onSongClick: (String) -> Unit,
     onGoToSetlists: () -> Unit,
+    onQuickSetlistClick: (QuickSetlist) -> Unit,
     modifier: Modifier = Modifier
 ) {
     if (state.isLoading) {
@@ -81,6 +87,25 @@ fun InicioContent(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+
+        SectionTitle("Acceso rápido")
+        if (state.quickSetlists.isEmpty()) {
+            Text(
+                "Marca setlists con la estrella en Setlists y los tendrás aquí a un toque.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+        } else {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(state.quickSetlists, key = { it.id }) { setlist ->
+                    QuickSetlistCard(setlist, onClick = { onQuickSetlistClick(setlist) })
+                }
+            }
         }
 
         SectionTitle("Próximo evento")
@@ -229,6 +254,47 @@ private fun DateBadge(millis: Long) {
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSecondaryContainer
         )
+    }
+}
+
+// Tarjeta de un setlist con estrella. Los compartidos llevan el icono de grupo
+@Composable
+private fun QuickSetlistCard(setlist: QuickSetlist, onClick: () -> Unit) {
+    val subtitle = when {
+        setlist.ownerName != null -> "De ${setlist.ownerName}"
+        setlist.date != null -> EventDates.format(setlist.date)
+        else -> "Sin fecha"
+    }
+    Card(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+        ),
+        modifier = Modifier.width(160.dp)
+    ) {
+        Column(Modifier.padding(12.dp)) {
+            Icon(
+                painterResource(
+                    if (setlist.isShared) R.drawable.ic_group else R.drawable.ic_queue_music
+                ),
+                contentDescription = null
+            )
+            Text(
+                setlist.name,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 

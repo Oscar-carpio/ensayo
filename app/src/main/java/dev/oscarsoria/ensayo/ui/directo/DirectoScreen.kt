@@ -3,6 +3,7 @@ package dev.oscarsoria.ensayo.ui.directo
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -65,34 +65,34 @@ fun DirectoScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isPlaying by viewModel.isPlaying.collectAsStateWithLifecycle()
     val speed by viewModel.speed.collectAsStateWithLifecycle()
-    val countIn by viewModel.countIn.collectAsStateWithLifecycle()
+    val metronomeOn by viewModel.metronomeOn.collectAsStateWithLifecycle()
     val beat by viewModel.beat.collectAsStateWithLifecycle()
-    val pulseEnabled by viewModel.pulseEnabled.collectAsStateWithLifecycle()
     val soundEnabled by viewModel.soundEnabled.collectAsStateWithLifecycle()
     LiveModeEffect()
+    // El botón Atrás del móvil hace lo mismo que «Salir»
+    BackHandler(onBack = onExit)
     DirectoContent(
         uiState = uiState,
         isPlaying = isPlaying,
         speed = speed,
-        metronome = MetronomeUi(countIn, beat, pulseEnabled, soundEnabled),
+        metronome = MetronomeUi(on = metronomeOn, beat = beat, soundEnabled = soundEnabled),
         onTogglePlay = viewModel::togglePlay,
         onFaster = viewModel::faster,
         onSlower = viewModel::slower,
         onReachedEnd = viewModel::pause,
         onNext = viewModel::next,
         onPrevious = viewModel::previous,
-        onTogglePulse = viewModel::togglePulse,
+        onToggleMetronome = viewModel::toggleMetronome,
         onToggleSound = viewModel::toggleSound,
         onExit = onExit,
         modifier = modifier
     )
 }
 
-// Todo lo del metrónomo junto, para no pasar cuatro parámetros sueltos
+// Todo lo del metrónomo junto, para no pasar tres parámetros sueltos
 data class MetronomeUi(
-    val countIn: Int? = null,
+    val on: Boolean = false,
     val beat: Int? = null,
-    val pulseEnabled: Boolean = true,
     val soundEnabled: Boolean = false
 )
 
@@ -108,7 +108,7 @@ fun DirectoContent(
     onReachedEnd: () -> Unit,
     onNext: () -> Unit,
     onPrevious: () -> Unit,
-    onTogglePulse: () -> Unit,
+    onToggleMetronome: () -> Unit,
     onToggleSound: () -> Unit,
     onExit: () -> Unit,
     modifier: Modifier = Modifier
@@ -138,8 +138,6 @@ fun DirectoContent(
                 )
             }
         }
-        // La cuenta 1, 2, 3, 4 tapa la letra; si tocas la pantalla, se cancela
-        metronome.countIn?.let { number -> CountInOverlay(number) }
         TextButton(
             onClick = onExit,
             modifier = Modifier
@@ -167,17 +165,17 @@ fun DirectoContent(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                // Solo si la canción tiene tempo guardado. El número no se enseña
                 uiState.bpm?.let { bpm ->
                     MetronomeControls(
                         bpm = bpm,
                         metronome = metronome,
-                        onTogglePulse = onTogglePulse,
+                        onToggleMetronome = onToggleMetronome,
                         onToggleSound = onToggleSound
                     )
                 }
                 SpeedControls(
-                    // Durante la cuenta el botón ya dice "Pausa" para poder cancelarla
-                    isPlaying = isPlaying || metronome.countIn != null,
+                    isPlaying = isPlaying,
                     speed = speed,
                     onTogglePlay = onTogglePlay,
                     onFaster = onFaster,
@@ -304,46 +302,28 @@ private fun SpeedControls(
 }
 
 @Composable
-private fun CountInOverlay(number: Int) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.7f)),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = "$number",
-            color = LiveChordColor,
-            fontSize = 160.sp,
-            fontWeight = FontWeight.Bold
-        )
-    }
-}
-
-@Composable
 private fun MetronomeControls(
     bpm: Int,
     metronome: MetronomeUi,
-    onTogglePulse: () -> Unit,
+    onToggleMetronome: () -> Unit,
     onToggleSound: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Row(
         modifier = modifier
             .background(Color.DarkGray.copy(alpha = 0.85f), RoundedCornerShape(24.dp))
-            .padding(start = 16.dp, end = 4.dp),
+            .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (metronome.pulseEnabled) {
+        TextButton(onClick = onToggleMetronome) {
+            Text("Metrónomo", color = if (metronome.on) LiveChordColor else Color.Gray)
+        }
+        // Apagado solo se ve el botón; encendido, el punto que parpadea y el sonido
+        if (metronome.on) {
             PulseDot(beat = metronome.beat, intervalMillis = Tempo.beatIntervalMillis(bpm))
-            Spacer(Modifier.width(8.dp))
-        }
-        Text("$bpm BPM", color = Color.White)
-        TextButton(onClick = onTogglePulse) {
-            Text("Pulso", color = if (metronome.pulseEnabled) LiveChordColor else Color.Gray)
-        }
-        TextButton(onClick = onToggleSound) {
-            Text("Sonido", color = if (metronome.soundEnabled) LiveChordColor else Color.Gray)
+            TextButton(onClick = onToggleSound) {
+                Text("Sonido", color = if (metronome.soundEnabled) LiveChordColor else Color.Gray)
+            }
         }
     }
 }

@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.oscarsoria.ensayo.data.share.SetlistTransfer
+import dev.oscarsoria.ensayo.domain.repository.PreferencesRepository
 import dev.oscarsoria.ensayo.domain.repository.SetlistRepository
 import dev.oscarsoria.ensayo.domain.repository.SongRepository
 import dev.oscarsoria.ensayo.ui.navigation.SetlistDetailRoute
@@ -14,8 +15,10 @@ import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -26,6 +29,7 @@ class SetlistDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val setlistRepository: SetlistRepository,
     songRepository: SongRepository,
+    preferences: PreferencesRepository,
     private val transfer: SetlistTransfer
 ) : ViewModel() {
     private val setlistId = savedStateHandle.toRoute<SetlistDetailRoute>().id
@@ -35,19 +39,28 @@ class SetlistDetailViewModel @Inject constructor(
     private val _shareEvents = Channel<ShareEvent>(Channel.BUFFERED)
     val shareEvents: Flow<ShareEvent> = _shareEvents.receiveAsFlow()
 
+    // Lo que escribes en el buscador de «Añadir canciones»
+    private val _addQuery = MutableStateFlow("")
+    val addQuery: StateFlow<String> = _addQuery.asStateFlow()
+
     val uiState: StateFlow<SetlistDetailUiState> = combine(
         setlistRepository.observeSetlist(setlistId),
         setlistRepository.observeItems(setlistId),
-        songRepository.observeSongs()
-    ) { setlist, items, allSongs ->
+        songRepository.observeSongs(),
+        _addQuery,
+        preferences.notation
+    ) { setlist, items, allSongs, query, notation ->
         if (setlist == null) {
             SetlistDetailUiState.NotFound
         } else {
             val alreadyIn = items.map { it.song.id }.toSet()
+            val available = allSongs.filterNot { it.id in alreadyIn }
             SetlistDetailUiState.Success(
                 setlist = setlist,
                 items = items,
-                availableSongs = allSongs.filterNot { it.id in alreadyIn }
+                availableCount = available.size,
+                searchResults = AddSongSearch.search(available, query),
+                notation = notation
             )
         }
     }.stateIn(
@@ -60,6 +73,10 @@ class SetlistDetailViewModel @Inject constructor(
     fun setDate(millis: Long?) {
         val current = (uiState.value as? SetlistDetailUiState.Success)?.setlist ?: return
         viewModelScope.launch { setlistRepository.save(current.copy(date = millis)) }
+    }
+
+    fun onAddQueryChange(text: String) {
+        _addQuery.value = text
     }
 
     fun addSong(songId: String) {

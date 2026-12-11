@@ -12,6 +12,9 @@ interface SetlistRepository {
 
     fun observeItems(setlistId: String): Flow<List<SetlistItem>>
 
+    // Ids de los setlists donde ya está esta canción
+    fun observeSetlistIdsWithSong(songId: String): Flow<Set<String>>
+
     // Eventos de hoy en adelante (from = hoy a medianoche, en milisegundos)
     fun observeUpcoming(from: Long): Flow<List<UpcomingEvent>>
 

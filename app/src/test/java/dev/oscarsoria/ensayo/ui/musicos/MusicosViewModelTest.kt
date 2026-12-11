@@ -113,11 +113,31 @@ class MusicosViewModelTest {
             viewModel.add(mario)
             advanceUntilIdle()
 
+            // Guía 24: le llega una invitación, así que sale como pendiente
             val state = viewModel.uiState.value
-            assertEquals(listOf(marioLector), state.members)
+            assertEquals(listOf(marioLector.copy(pending = true)), state.members)
             assertEquals("", state.query)
-            assertEquals("Mario ya puede ver este setlist", state.message)
+            assertEquals(
+                "Invitación enviada a Mario. Verá el setlist cuando la acepte.",
+                state.message
+            )
         }
+
+    @Test
+    fun `cancelar una invitacion pendiente`() = runTest(dispatcher) {
+        auth.startSession()
+        val marioInvitado = marioLector.copy(pending = true)
+        sharing.users += mario
+        sharing.membersBySetlist["set-1"] = mutableListOf(marioInvitado)
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.remove(marioInvitado)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.members.isEmpty())
+        assertEquals("Invitación a Mario cancelada", viewModel.uiState.value.message)
+    }
 
     @Test
     fun `los que ya tienen acceso no salen en los resultados`() {

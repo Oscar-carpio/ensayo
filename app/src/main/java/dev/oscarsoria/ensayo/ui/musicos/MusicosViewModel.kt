@@ -76,7 +76,8 @@ class MusicosViewModel @Inject constructor(
         }
     }
 
-    // Se añade como "solo ver"; luego el dueño puede darle permiso de edición
+    // Le llega una INVITACIÓN como "solo ver"; luego el dueño puede darle permiso de edición.
+    // No verá el setlist hasta que la acepte
     fun add(musician: Musician) {
         viewModelScope.launch {
             when (val result = sharing.addMember(setlistId, musician.id, MemberRole.VIEWER)) {
@@ -85,7 +86,8 @@ class MusicosViewModel @Inject constructor(
                         members = result.value,
                         query = "",
                         results = emptyList(),
-                        message = "${musician.displayName} ya puede ver este setlist"
+                        message = "Invitación enviada a ${musician.displayName}. " +
+                            "Verá el setlist cuando la acepte."
                     )
                 }
                 is ApiResult.Failure -> _uiState.update { it.copy(message = result.message) }
@@ -121,7 +123,11 @@ class MusicosViewModel @Inject constructor(
                 is ApiResult.Success -> _uiState.update { state ->
                     state.copy(
                         members = state.members.filterNot { it.musician.id == musician.id },
-                        message = "${musician.displayName} ya no ve este setlist"
+                        message = if (member.pending) {
+                            "Invitación a ${musician.displayName} cancelada"
+                        } else {
+                            "${musician.displayName} ya no ve este setlist"
+                        }
                     )
                 }
                 is ApiResult.Failure -> _uiState.update { it.copy(message = result.message) }

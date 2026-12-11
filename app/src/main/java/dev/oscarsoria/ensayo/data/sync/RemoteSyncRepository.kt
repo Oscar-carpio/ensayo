@@ -4,7 +4,9 @@ import androidx.room.withTransaction
 import dev.oscarsoria.ensayo.data.local.EnsayoDatabase
 import dev.oscarsoria.ensayo.data.remote.EnsayoApi
 import dev.oscarsoria.ensayo.data.session.TokenStore
+import dev.oscarsoria.ensayo.data.sharing.InvitationStore
 import dev.oscarsoria.ensayo.data.sharing.replaceAllFrom
+import dev.oscarsoria.ensayo.data.sharing.toInvitation
 import dev.oscarsoria.ensayo.domain.repository.SyncRepository
 import dev.oscarsoria.ensayo.domain.repository.SyncResult
 import java.io.IOException
@@ -21,7 +23,8 @@ import retrofit2.HttpException
 class RemoteSyncRepository @Inject constructor(
     private val api: EnsayoApi,
     private val database: EnsayoDatabase,
-    private val tokenStore: TokenStore
+    private val tokenStore: TokenStore,
+    private val invitationStore: InvitationStore
 ) : SyncRepository {
 
     private val songDao = database.songDao()
@@ -47,6 +50,8 @@ class RemoteSyncRepository @Inject constructor(
                 val downloaded = pull()
                 // 4) Lo que me han compartido otros: se pide entero y se reemplaza
                 sharedSetlistDao.replaceAllFrom(api.sharedSetlists())
+                // 5) Invitaciones pendientes: así el aviso de Inicio se actualiza al sincronizar
+                invitationStore.replace(api.invitations().map { it.toInvitation() })
                 SyncResult.Success(uploaded = uploaded, downloaded = downloaded)
             } catch (e: HttpException) {
                 SyncResult.Failure(

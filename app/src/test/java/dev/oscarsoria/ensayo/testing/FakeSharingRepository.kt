@@ -1,5 +1,6 @@
 package dev.oscarsoria.ensayo.testing
 
+import dev.oscarsoria.ensayo.domain.model.Invitation
 import dev.oscarsoria.ensayo.domain.model.Member
 import dev.oscarsoria.ensayo.domain.model.MemberRole
 import dev.oscarsoria.ensayo.domain.model.Musician
@@ -18,6 +19,9 @@ class FakeSharingRepository : SharingRepository {
     val membersBySetlist = mutableMapOf<String, MutableList<Member>>()
     val shared = MutableStateFlow<List<SharedSetlist>>(emptyList())
     val sharedItems = MutableStateFlow<Map<String, List<SetlistItem>>>(emptyMap())
+    val invitations = MutableStateFlow<List<Invitation>>(emptyList())
+    var invitationRefreshes = 0
+        private set
 
     // Si no es null, la próxima operación falla con este mensaje
     var nextError: String? = null
@@ -58,6 +62,30 @@ class FakeSharingRepository : SharingRepository {
         shared.value = shared.value.map { if (it.id == setlistId) it.copy(date = date) else it }
     }
 
+    override fun observeInvitations(): Flow<List<Invitation>> = invitations
+
+    override suspend fun refreshInvitations(): ApiResult<Unit> = result {
+        invitationRefreshes++
+    }
+
+    // Aceptar: la invitación pasa a ser un setlist compartido conmigo
+    override suspend fun acceptInvitation(setlistId: String): ApiResult<Unit> = result {
+        val invitation = invitations.value.first { it.setlistId == setlistId }
+        invitations.value = invitations.value - invitation
+        shared.value = shared.value + SharedSetlist(
+            id = invitation.setlistId,
+            name = invitation.setlistName,
+            date = invitation.date,
+            ownerName = invitation.ownerName,
+            songCount = invitation.songCount,
+            canEdit = invitation.role == MemberRole.EDITOR
+        )
+    }
+
+    override suspend fun declineInvitation(setlistId: String): ApiResult<Unit> = result {
+        invitations.value = invitations.value.filterNot { it.setlistId == setlistId }
+    }
+
     override suspend fun search(query: String): ApiResult<List<Musician>> = result {
         searches += query
         users.filter { it.displayName.contains(query, ignoreCase = true) }
@@ -74,8 +102,10 @@ class FakeSharingRepository : SharingRepository {
     ): ApiResult<List<Member>> = result {
         val list = membersBySetlist.getOrPut(setlistId) { mutableListOf() }
         val user = users.first { it.id == userId }
+        // Como el servidor: si es nuevo queda pendiente; si ya estaba, conserva su estado
+        val wasPending = list.firstOrNull { it.musician.id == userId }?.pending ?: true
         list.removeAll { it.musician.id == userId }
-        list += Member(user, role)
+        list += Member(user, role, pending = wasPending)
         list.toList()
     }
 

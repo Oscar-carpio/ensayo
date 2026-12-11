@@ -20,5 +20,6 @@ data class Musician(
     val instruments: Set<Instrument>
 )
 
-// Un músico con acceso a uno de mis setlists
-data class Member(val musician: Musician, val role: MemberRole)
+// Un músico con acceso a uno de mis setlists.
+// pending = true: le he invitado pero todavía no ha aceptado
+data class Member(val musician: Musician, val role: MemberRole, val pending: Boolean = false)

@@ -1,5 +1,6 @@
 package dev.oscarsoria.ensayo.domain.repository
 
+import dev.oscarsoria.ensayo.domain.model.Invitation
 import dev.oscarsoria.ensayo.domain.model.Member
 import dev.oscarsoria.ensayo.domain.model.MemberRole
 import dev.oscarsoria.ensayo.domain.model.Musician
@@ -18,7 +19,7 @@ interface SharingRepository {
 
     fun observeSharedSong(setlistId: String, songId: String): Flow<Song?>
 
-    // Vuelve a pedir al servidor todo lo compartido y reemplaza lo guardado
+    // Vuelve a pedir al servidor todo lo compartido (y las invitaciones) y reemplaza lo guardado
     suspend fun refreshShared(): ApiResult<Unit>
 
     // Dejar de ver un setlist que me compartieron
@@ -32,17 +33,28 @@ interface SharingRepository {
         items: List<SetlistItem>
     ): ApiResult<Unit>
 
+    // ----- Invitaciones que me han mandado (en memoria: se piden al abrir la app) -----
+    fun observeInvitations(): Flow<List<Invitation>>
+
+    suspend fun refreshInvitations(): ApiResult<Unit>
+
+    // Al aceptar, el setlist pasa a "Compartidos conmigo"
+    suspend fun acceptInvitation(setlistId: String): ApiResult<Unit>
+
+    suspend fun declineInvitation(setlistId: String): ApiResult<Unit>
+
     // ----- Lo que yo comparto (siempre online) -----
     suspend fun search(query: String): ApiResult<List<Musician>>
 
     suspend fun members(setlistId: String): ApiResult<List<Member>>
 
-    // Añade al músico o, si ya estaba, le cambia el rol
+    // Invita al músico o, si ya estaba (o ya estaba invitado), le cambia el rol
     suspend fun addMember(
         setlistId: String,
         userId: String,
         role: MemberRole = MemberRole.VIEWER
     ): ApiResult<List<Member>>
 
+    // Quitar a un músico o cancelar su invitación
     suspend fun removeMember(setlistId: String, userId: String): ApiResult<Unit>
 }

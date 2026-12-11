@@ -22,14 +22,16 @@ data class UserSummaryDto(
     val instruments: List<String> = emptyList()
 )
 
-// Un músico con acceso a mi setlist: como UserSummaryDto + su rol
+// Un músico con acceso a mi setlist: como UserSummaryDto + su rol.
+// pending = true: invitado, todavía no ha aceptado
 @Serializable
 data class MemberDto(
     val id: String,
     val displayName: String,
     val maskedEmail: String,
     val instruments: List<String> = emptyList(),
-    val role: String = "VIEWER"
+    val role: String = "VIEWER",
+    val pending: Boolean = false
 )
 
 @Serializable
@@ -49,3 +51,29 @@ data class SharedSetlistDto(
     val myRole: String? = null,
     val songs: List<SharedSongDto> = emptyList()
 )
+
+// Una invitación que me han mandado (GET /api/invitations)
+@Serializable
+data class InvitationDto(
+    val setlistId: String,
+    val setlistName: String,
+    val date: Long? = null,
+    val songCount: Int = 0,
+    val owner: UserSummaryDto,
+    val role: String = "VIEWER",
+    val createdAt: Long
+)
+
+// Una nota del tablón (GET/POST /api/setlists/{id}/notes)
+@Serializable
+data class NoteDto(
+    val id: String,
+    val text: String,
+    val createdAt: Long,
+    val authorId: String,
+    val authorName: String,
+    val canDelete: Boolean = false
+)
+
+@Serializable
+data class NoteRequestDto(val text: String)

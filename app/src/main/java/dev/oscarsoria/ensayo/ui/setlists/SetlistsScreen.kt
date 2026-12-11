@@ -19,6 +19,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.oscarsoria.ensayo.R
+import dev.oscarsoria.ensayo.domain.model.Invitation
 import dev.oscarsoria.ensayo.domain.model.Setlist
 import dev.oscarsoria.ensayo.domain.model.SharedSetlist
 import dev.oscarsoria.ensayo.domain.util.EventDates
@@ -58,6 +61,8 @@ fun SetlistsScreen(
     val favoriteIds by viewModel.favoriteIds.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
     val importMessage by viewModel.importMessage.collectAsStateWithLifecycle()
+    val invitations by viewModel.invitations.collectAsStateWithLifecycle()
+    val invitationMessage by viewModel.invitationMessage.collectAsStateWithLifecycle()
     var showDialog by rememberSaveable { mutableStateOf(false) }
 
     // Abre el selector de archivos del sistema. "*/*" porque WhatsApp y Drive
@@ -70,6 +75,9 @@ fun SetlistsScreen(
         SetlistsContent(
             setlists = setlists,
             shared = shared,
+            invitations = invitations,
+            onAccept = viewModel::accept,
+            onDecline = viewModel::decline,
             favoriteIds = favoriteIds,
             onToggleFavorite = viewModel::toggleFavorite,
             onSharedClick = onSharedClick,
@@ -100,6 +108,17 @@ fun SetlistsScreen(
         )
     }
 
+    invitationMessage?.let { message ->
+        AlertDialog(
+            onDismissRequest = viewModel::dismissInvitationMessage,
+            title = { Text("Invitaciones") },
+            text = { Text(message) },
+            confirmButton = {
+                TextButton(onClick = viewModel::dismissInvitationMessage) { Text("Aceptar") }
+            }
+        )
+    }
+
     importMessage?.let { message ->
         AlertDialog(
             onDismissRequest = viewModel::dismissImportMessage,
@@ -116,6 +135,9 @@ fun SetlistsScreen(
 fun SetlistsContent(
     setlists: List<Setlist>,
     shared: List<SharedSetlist>,
+    invitations: List<Invitation>,
+    onAccept: (Invitation) -> Unit,
+    onDecline: (Invitation) -> Unit,
     favoriteIds: Set<String>,
     onToggleFavorite: (String) -> Unit,
     onSharedClick: (String) -> Unit,
@@ -154,6 +176,9 @@ fun SetlistsContent(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         )
+        if (invitations.isNotEmpty()) {
+            InvitationsSection(invitations, onAccept, onDecline)
+        }
         if (shared.isNotEmpty()) {
             SharedSection(shared, favoriteIds, onToggleFavorite, onSharedClick)
             Text(
@@ -204,6 +229,45 @@ private fun SetlistList(
                 },
                 modifier = Modifier.clickable { onSetlistClick(setlist.id) }
             )
+        }
+    }
+}
+
+// Una tarjeta por invitación: "Domingo · De Lidia · 5 canciones" + Rechazar / Aceptar
+@Composable
+private fun InvitationsSection(
+    invitations: List<Invitation>,
+    onAccept: (Invitation) -> Unit,
+    onDecline: (Invitation) -> Unit
+) {
+    Text(
+        "Invitaciones (${invitations.size})",
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.secondary,
+        modifier = Modifier.padding(start = 16.dp)
+    )
+    invitations.forEach { invitation ->
+        Card(
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+        ) {
+            Column(Modifier.padding(start = 16.dp, top = 12.dp, end = 8.dp)) {
+                Text(invitation.setlistName, style = MaterialTheme.typography.titleMedium)
+                Text(invitationDetails(invitation), style = MaterialTheme.typography.bodySmall)
+                Row(
+                    horizontalArrangement = Arrangement.End,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    TextButton(onClick = { onDecline(invitation) }) { Text("Rechazar") }
+                    TextButton(onClick = { onAccept(invitation) }) { Text("Aceptar") }
+                }
+            }
         }
     }
 }

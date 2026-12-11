@@ -3,11 +3,13 @@ package dev.oscarsoria.ensayo.data.sharing
 import dev.oscarsoria.ensayo.data.local.SharedSetlistDao
 import dev.oscarsoria.ensayo.data.local.SharedSetlistEntity
 import dev.oscarsoria.ensayo.data.local.SharedSongEntity
+import dev.oscarsoria.ensayo.data.remote.dto.InvitationDto
 import dev.oscarsoria.ensayo.data.remote.dto.MemberDto
 import dev.oscarsoria.ensayo.data.remote.dto.ProfileDto
 import dev.oscarsoria.ensayo.data.remote.dto.SharedSetlistDto
 import dev.oscarsoria.ensayo.data.remote.dto.UserSummaryDto
 import dev.oscarsoria.ensayo.domain.model.Instrument
+import dev.oscarsoria.ensayo.domain.model.Invitation
 import dev.oscarsoria.ensayo.domain.model.Member
 import dev.oscarsoria.ensayo.domain.model.MemberRole
 import dev.oscarsoria.ensayo.domain.model.Musician
@@ -39,7 +41,18 @@ internal fun parseRole(name: String?): MemberRole =
 
 internal fun MemberDto.toMember() = Member(
     musician = Musician(id, displayName, maskedEmail, parseInstruments(instruments)),
-    role = parseRole(role)
+    role = parseRole(role),
+    pending = pending
+)
+
+internal fun InvitationDto.toInvitation() = Invitation(
+    setlistId = setlistId,
+    setlistName = setlistName,
+    date = date,
+    songCount = songCount,
+    ownerName = owner.displayName,
+    role = parseRole(role),
+    createdAt = createdAt
 )
 
 internal fun SharedSetlistDto.toEntity() = SharedSetlistEntity(

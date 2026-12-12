@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -34,10 +35,13 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.oscarsoria.ensayo.R
+import dev.oscarsoria.ensayo.domain.live.ActiveLive
 import dev.oscarsoria.ensayo.domain.model.Invitation
 import dev.oscarsoria.ensayo.domain.model.Song
 import dev.oscarsoria.ensayo.domain.model.UpcomingEvent
 import dev.oscarsoria.ensayo.domain.util.EventDates
+import dev.oscarsoria.ensayo.ui.components.UserAvatar
+import dev.oscarsoria.ensayo.ui.directo.LiveFollow
 
 @Composable
 fun InicioScreen(
@@ -45,12 +49,16 @@ fun InicioScreen(
     onSongClick: (String) -> Unit,
     onGoToSetlists: () -> Unit,
     onQuickSetlistClick: (QuickSetlist) -> Unit,
+    onJoinLive: (ActiveLive) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: InicioViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val liveSessions by viewModel.liveSessions.collectAsStateWithLifecycle()
     InicioContent(
         state = state,
+        liveSessions = liveSessions,
+        onJoinLive = onJoinLive,
         onEventClick = onEventClick,
         onSongClick = onSongClick,
         onGoToSetlists = onGoToSetlists,
@@ -62,6 +70,8 @@ fun InicioScreen(
 @Composable
 fun InicioContent(
     state: InicioUiState,
+    liveSessions: List<ActiveLive>,
+    onJoinLive: (ActiveLive) -> Unit,
     onEventClick: (String) -> Unit,
     onSongClick: (String) -> Unit,
     onGoToSetlists: () -> Unit,
@@ -88,6 +98,11 @@ fun InicioContent(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+
+        // Lo primero: si alguien está tocando en directo, "Unirse"
+        liveSessions.forEach { session ->
+            LiveBanner(session, onJoin = { onJoinLive(session) })
         }
 
         // El aviso solo sale si alguien te ha invitado a su setlist
@@ -191,6 +206,55 @@ private fun InvitationsBanner(title: String, invitations: List<Invitation>, onCl
             Text("Ver", style = MaterialTheme.typography.labelLarge)
         }
     }
+}
+
+// Tarjeta roja: "En directo: Domingo · Dirige Ana · 3 conectados   [Unirse]"
+@Composable
+private fun LiveBanner(session: ActiveLive, onJoin: () -> Unit) {
+    Card(
+        onClick = onJoin,
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            UserAvatar(avatar = session.leaderAvatar, name = session.leaderName)
+            Column(
+                Modifier
+                    .weight(1f)
+                    .padding(horizontal = 12.dp)
+            ) {
+                Text(
+                    "En directo: ${session.setlistName}",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    liveSubtitle(session),
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Button(onClick = onJoin) { Text("Unirse") }
+        }
+    }
+}
+
+private fun liveSubtitle(session: ActiveLive): String {
+    val who = if (session.leaderOnline) {
+        "Dirige ${session.leaderName}"
+    } else {
+        "${session.leaderName} se ha desconectado"
+    }
+    return "$who · ${LiveFollow.connectedLabel(session.musicians)}"
 }
 
 @Composable

@@ -83,7 +83,9 @@ data class DirectoRoute(
     val semitones: Int = 0,
     val setlistId: String? = null,
     // true = setlistId es de un setlist compartido conmigo
-    val shared: Boolean = false
+    val shared: Boolean = false,
+    // true = venimos de "Unirse": conectar al directo de los demás nada más entrar
+    val live: Boolean = false
 )
 
 @Serializable
@@ -175,6 +177,17 @@ fun EnsayoNavHost(
                     onEventClick = { id -> navController.navigate(SetlistDetailRoute(id)) },
                     onSongClick = { id -> navController.navigate(CancionRoute(id)) },
                     onGoToSetlists = { navController.navigateToTab(SetlistsRoute) },
+                    onJoinLive = { session ->
+                        // Si aún no sabemos la canción, la primera: el líder nos moverá enseguida
+                        navController.navigate(
+                            DirectoRoute(
+                                id = session.songId.orEmpty(),
+                                setlistId = session.setlistId,
+                                shared = !session.yours,
+                                live = true
+                            )
+                        )
+                    },
                     onQuickSetlistClick = { setlist ->
                         val route = if (setlist.isShared) {
                             CompartidoRoute(setlist.id)

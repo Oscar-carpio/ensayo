@@ -1,5 +1,6 @@
 package dev.oscarsoria.ensayo.ui.musicos
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,8 +28,12 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -39,7 +44,7 @@ import dev.oscarsoria.ensayo.R
 import dev.oscarsoria.ensayo.domain.model.Member
 import dev.oscarsoria.ensayo.domain.model.MemberRole
 import dev.oscarsoria.ensayo.domain.model.Musician
-import dev.oscarsoria.ensayo.domain.model.labels
+import dev.oscarsoria.ensayo.ui.components.UserAvatar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,6 +94,12 @@ fun MusicosContent(
     onCanEditChange: (Member, Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // El músico cuya ficha está abierta (null = ninguna)
+    var profileShown by remember { mutableStateOf<Musician?>(null) }
+    profileShown?.let { musician ->
+        MusicianProfileSheet(musician = musician, onDismiss = { profileShown = null })
+    }
+
     when {
         state.needsLogin -> Box(modifier.fillMaxSize().padding(32.dp), Alignment.Center) {
             Text(
@@ -146,7 +157,7 @@ fun MusicosContent(
                 }
             }
             items(state.newResults, key = { "result-${it.id}" }) { musician ->
-                MusicianRow(musician) {
+                MusicianRow(musician, onClick = { profileShown = musician }) {
                     TextButton(onClick = { onAdd(musician) }) { Text("Añadir") }
                 }
             }
@@ -168,7 +179,11 @@ fun MusicosContent(
                 }
             }
             items(state.members, key = { "member-${it.musician.id}" }) { member ->
-                MusicianRow(member.musician, pending = member.pending) {
+                MusicianRow(
+                    member.musician,
+                    pending = member.pending,
+                    onClick = { profileShown = member.musician }
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         // Pastilla marcada = puede editar; desmarcada = solo ver
                         FilterChip(
@@ -188,23 +203,22 @@ fun MusicosContent(
     }
 }
 
-// pending = true: debajo del nombre sale "Invitación pendiente" en color ámbar
+// pending = true: debajo del nombre sale "Invitación pendiente" y el avatar va más apagado.
+// Al tocar la fila se abre la ficha del músico
 @Composable
 private fun MusicianRow(
     musician: Musician,
+    onClick: () -> Unit,
     pending: Boolean = false,
     action: @Composable () -> Unit
 ) {
     ListItem(
+        modifier = Modifier.clickable(onClick = onClick),
         leadingContent = {
-            Icon(
-                painterResource(R.drawable.ic_person),
-                contentDescription = null,
-                tint = if (pending) {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                } else {
-                    MaterialTheme.colorScheme.primary
-                }
+            UserAvatar(
+                avatar = musician.avatar,
+                name = musician.displayName,
+                modifier = Modifier.alpha(if (pending) PENDING_ALPHA else 1f)
             )
         },
         headlineContent = { Text(musician.displayName) },
@@ -217,17 +231,12 @@ private fun MusicianRow(
                         color = MaterialTheme.colorScheme.secondary
                     )
                 }
-                // "Voz · Guitarra — ca***@gmail.com"
-                val instruments = musician.instruments.labels()
-                Text(
-                    if (instruments.isEmpty()) {
-                        musician.maskedEmail
-                    } else {
-                        "$instruments — ${musician.maskedEmail}"
-                    }
-                )
+                // "Voz · Guitarra — Sevilla — ca***@gmail.com"
+                Text(musicianDetails(musician), maxLines = 2)
             }
         },
         trailingContent = action
     )
 }
+
+private const val PENDING_ALPHA = 0.5f

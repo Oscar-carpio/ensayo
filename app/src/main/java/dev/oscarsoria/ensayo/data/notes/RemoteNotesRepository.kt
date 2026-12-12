@@ -5,6 +5,7 @@ import dev.oscarsoria.ensayo.data.remote.apiCall
 import dev.oscarsoria.ensayo.data.remote.defaultHttpMessage
 import dev.oscarsoria.ensayo.data.remote.dto.NoteDto
 import dev.oscarsoria.ensayo.data.remote.dto.NoteRequestDto
+import dev.oscarsoria.ensayo.domain.model.Avatar
 import dev.oscarsoria.ensayo.domain.model.SetlistNote
 import dev.oscarsoria.ensayo.domain.repository.ApiResult
 import dev.oscarsoria.ensayo.domain.repository.NotesRepository
@@ -33,7 +34,8 @@ internal fun NoteDto.toNote() = SetlistNote(
     text = text,
     createdAt = createdAt,
     authorName = authorName,
-    canDelete = canDelete
+    canDelete = canDelete,
+    authorAvatar = Avatar.fromKey(authorAvatar)
 )
 
 internal fun notesErrorMessage(code: Int): String = when (code) {

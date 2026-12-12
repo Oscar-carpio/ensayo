@@ -2,14 +2,17 @@ package dev.oscarsoria.ensayo.data.sharing
 
 import dev.oscarsoria.ensayo.data.remote.dto.InvitationDto
 import dev.oscarsoria.ensayo.data.remote.dto.MemberDto
+import dev.oscarsoria.ensayo.data.remote.dto.ProfileDto
 import dev.oscarsoria.ensayo.data.remote.dto.SharedSetlistDto
 import dev.oscarsoria.ensayo.data.remote.dto.SharedSongDto
 import dev.oscarsoria.ensayo.data.remote.dto.SongDto
 import dev.oscarsoria.ensayo.data.remote.dto.UserSummaryDto
+import dev.oscarsoria.ensayo.domain.model.Avatar
 import dev.oscarsoria.ensayo.domain.model.Instrument
 import dev.oscarsoria.ensayo.domain.model.MemberRole
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -127,6 +130,53 @@ class SharingMappersTest {
         assertEquals("Lidia", musician.displayName)
         assertEquals("li***@x.com", musician.maskedEmail)
         assertEquals(setOf(Instrument.VOZ, Instrument.GUITARRA), musician.instruments)
+    }
+
+    // ---------- Guía 25: avatar, ciudad y bio ----------
+
+    @Test
+    fun `el musico trae su avatar, su ciudad y su bio`() {
+        val musician = lidia.copy(avatar = "MICRO", city = "Sevilla", bio = "Canto").toMusician()
+
+        assertEquals(Avatar.MICRO, musician.avatar)
+        assertEquals("Sevilla", musician.city)
+        assertEquals("Canto", musician.bio)
+    }
+
+    @Test
+    fun `sin avatar o servidor viejo el musico queda sin avatar y con textos vacios`() {
+        val musician = lidia.toMusician()
+
+        assertNull(musician.avatar)
+        assertEquals("", musician.city)
+        assertEquals("", musician.bio)
+    }
+
+    @Test
+    fun `el miembro tambien trae su avatar`() {
+        val member = MemberDto("u-2", "Mario", "ma***@x.com", avatar = "PIANO", city = "Cádiz")
+            .toMember()
+
+        assertEquals(Avatar.PIANO, member.musician.avatar)
+        assertEquals("Cádiz", member.musician.city)
+    }
+
+    @Test
+    fun `mi perfil del servidor con avatar desconocido se queda sin avatar`() {
+        val profile = ProfileDto(
+            id = "u-1",
+            email = "carpio@x.com",
+            displayName = "Carpio",
+            instruments = listOf("BAJO"),
+            avatar = "DRAGON",
+            bio = null,
+            city = "Madrid"
+        ).toProfile()
+
+        assertNull(profile.avatar)
+        assertEquals("", profile.bio)
+        assertEquals("Madrid", profile.city)
+        assertEquals(setOf(Instrument.BAJO), profile.instruments)
     }
 
     private fun song(id: String, title: String, artist: String?) = SongDto(

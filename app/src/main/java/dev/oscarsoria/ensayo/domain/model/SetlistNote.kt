@@ -7,5 +7,7 @@ data class SetlistNote(
     val text: String,
     val createdAt: Long,
     val authorName: String,
-    val canDelete: Boolean
+    val canDelete: Boolean,
+    // Guía 25: el avatar del autor (null = se ven sus iniciales)
+    val authorAvatar: Avatar? = null
 )

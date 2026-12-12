@@ -1,5 +1,6 @@
 package dev.oscarsoria.ensayo.ui.cuenta
 
+import dev.oscarsoria.ensayo.domain.model.Avatar
 import dev.oscarsoria.ensayo.domain.model.Instrument
 import dev.oscarsoria.ensayo.domain.model.Profile
 import dev.oscarsoria.ensayo.domain.model.Session
@@ -216,5 +217,68 @@ class CuentaViewModelTest {
             viewModel.uiState.value.profileMessage
         )
         assertFalse(viewModel.uiState.value.isSavingProfile)
+    }
+
+    // ---------- Guía 25: avatar, bio y ciudad ----------
+
+    @Test
+    fun `al entrar se cargan avatar, bio y ciudad`() = runTest {
+        startCollecting()
+        auth.storedProfile = Profile(
+            "Carpio",
+            setOf(Instrument.BAJO),
+            avatar = Avatar.RAYO,
+            bio = "Bajista",
+            city = "Madrid"
+        )
+        fillForm()
+
+        viewModel.login()
+
+        val state = viewModel.uiState.value
+        assertEquals(Avatar.RAYO, state.avatar)
+        assertEquals("Bajista", state.bio)
+        assertEquals("Madrid", state.city)
+    }
+
+    @Test
+    fun `elegir avatar y guardar lo manda al servidor con bio y ciudad sin espacios`() = runTest {
+        startCollecting()
+        fillForm()
+        viewModel.login()
+        viewModel.onAvatarSelect(Avatar.MICRO)
+        viewModel.onBioChange("  Canto en el coro  ")
+        viewModel.onCityChange(" Sevilla ")
+
+        viewModel.saveProfile()
+
+        assertEquals(Avatar.MICRO, auth.storedProfile.avatar)
+        assertEquals("Canto en el coro", auth.storedProfile.bio)
+        assertEquals("Sevilla", auth.storedProfile.city)
+        assertEquals("Perfil guardado", viewModel.uiState.value.profileMessage)
+    }
+
+    @Test
+    fun `volver a las iniciales quita el avatar`() = runTest {
+        startCollecting()
+        auth.storedProfile = Profile("Carpio", emptySet(), avatar = Avatar.LUNA)
+        fillForm()
+        viewModel.login()
+
+        viewModel.onAvatarSelect(null)
+        viewModel.saveProfile()
+
+        assertNull(auth.storedProfile.avatar)
+    }
+
+    @Test
+    fun `la bio se corta en 160 letras y el contador baja`() = runTest {
+        startCollecting()
+
+        viewModel.onBioChange("a".repeat(200))
+
+        val state = viewModel.uiState.value
+        assertEquals(Profile.MAX_BIO, state.bio.length)
+        assertEquals(0, state.bioRemaining)
     }
 }

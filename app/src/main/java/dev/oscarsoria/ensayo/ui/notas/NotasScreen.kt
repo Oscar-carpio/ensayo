@@ -43,6 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.oscarsoria.ensayo.R
 import dev.oscarsoria.ensayo.domain.model.SetlistNote
 import dev.oscarsoria.ensayo.domain.util.NoteTime
+import dev.oscarsoria.ensayo.ui.components.UserAvatar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -181,6 +182,13 @@ private fun NoteCard(note: SetlistNote, onDelete: () -> Unit) {
     ) {
         Column(Modifier.padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                // Guía 25: el avatar del autor (o sus iniciales) a la izquierda
+                UserAvatar(
+                    avatar = note.authorAvatar,
+                    name = note.authorName,
+                    size = 36.dp,
+                    modifier = Modifier.padding(end = 12.dp)
+                )
                 Column(Modifier.weight(1f)) {
                     Text(
                         note.authorName,

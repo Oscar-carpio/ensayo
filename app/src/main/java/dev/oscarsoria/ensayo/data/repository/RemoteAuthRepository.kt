@@ -58,9 +58,16 @@ class RemoteAuthRepository @Inject constructor(
     override suspend fun loadProfile(): ApiResult<Profile> =
         apiCall { api.getProfile().toProfile() }
 
+    // Sin avatar se manda "" (= quítalo); la bio y la ciudad, sin espacios en los lados
     override suspend fun saveProfile(profile: Profile): ApiResult<Profile> = apiCall {
         api.putProfile(
-            ProfileRequestDto(profile.displayName.trim(), profile.instruments.toNames())
+            ProfileRequestDto(
+                displayName = profile.displayName.trim(),
+                instruments = profile.instruments.toNames(),
+                avatar = profile.avatar?.name.orEmpty(),
+                bio = profile.bio.trim(),
+                city = profile.city.trim()
+            )
         ).toProfile()
     }
 

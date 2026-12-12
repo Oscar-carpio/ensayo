@@ -3,6 +3,7 @@ package dev.oscarsoria.ensayo.ui.cuenta
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.oscarsoria.ensayo.domain.model.Avatar
 import dev.oscarsoria.ensayo.domain.model.Instrument
 import dev.oscarsoria.ensayo.domain.model.Profile
 import dev.oscarsoria.ensayo.domain.model.ThemeMode
@@ -73,6 +74,17 @@ class CuentaViewModel @Inject constructor(
         it.copy(instruments = updated, profileMessage = null)
     }
 
+    // null = volver a las iniciales. Se guarda al pulsar "Guardar perfil", como el resto
+    fun onAvatarSelect(avatar: Avatar?) =
+        form.update { it.copy(avatar = avatar, profileMessage = null) }
+
+    // take(): si pegas un texto muy largo, se corta en el límite del servidor
+    fun onBioChange(value: String) =
+        form.update { it.copy(bio = value.take(Profile.MAX_BIO), profileMessage = null) }
+
+    fun onCityChange(value: String) =
+        form.update { it.copy(city = value.take(Profile.MAX_CITY), profileMessage = null) }
+
     fun login() = submit { email, password -> auth.login(email, password) }
 
     fun register() = submit { email, password ->
@@ -94,7 +106,7 @@ class CuentaViewModel @Inject constructor(
         if (!current.canSaveProfile) return
         form.update { it.copy(isSavingProfile = true, profileMessage = null) }
         viewModelScope.launch {
-            val profile = Profile(current.displayName.trim(), current.instruments)
+            val profile = current.toProfile()
             val message = when (val result = auth.saveProfile(profile)) {
                 is ApiResult.Success -> "Perfil guardado"
                 is ApiResult.Failure -> result.message
@@ -123,7 +135,10 @@ class CuentaViewModel @Inject constructor(
             form.update {
                 it.copy(
                     displayName = result.value.displayName,
-                    instruments = result.value.instruments
+                    instruments = result.value.instruments,
+                    avatar = result.value.avatar,
+                    bio = result.value.bio,
+                    city = result.value.city
                 )
             }
         }
@@ -138,7 +153,13 @@ class CuentaViewModel @Inject constructor(
                 AuthResult.Success -> {
                     // Limpiamos el formulario pero NO el perfil (puede que ya se haya cargado)
                     form.update {
-                        CuentaUiState(displayName = it.displayName, instruments = it.instruments)
+                        CuentaUiState(
+                            displayName = it.displayName,
+                            instruments = it.instruments,
+                            avatar = it.avatar,
+                            bio = it.bio,
+                            city = it.city
+                        )
                     }
                     // Nada más entrar, sincronizamos
                     syncNow()

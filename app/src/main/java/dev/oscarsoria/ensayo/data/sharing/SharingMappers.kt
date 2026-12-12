@@ -8,6 +8,7 @@ import dev.oscarsoria.ensayo.data.remote.dto.MemberDto
 import dev.oscarsoria.ensayo.data.remote.dto.ProfileDto
 import dev.oscarsoria.ensayo.data.remote.dto.SharedSetlistDto
 import dev.oscarsoria.ensayo.data.remote.dto.UserSummaryDto
+import dev.oscarsoria.ensayo.domain.model.Avatar
 import dev.oscarsoria.ensayo.domain.model.Instrument
 import dev.oscarsoria.ensayo.domain.model.Invitation
 import dev.oscarsoria.ensayo.domain.model.Member
@@ -26,13 +27,22 @@ internal fun parseInstruments(names: List<String>): Set<Instrument> =
 internal fun Set<Instrument>.toNames(): List<String> =
     Instrument.entries.filter { it in this }.map { it.name }
 
-internal fun ProfileDto.toProfile() = Profile(displayName, parseInstruments(instruments))
+internal fun ProfileDto.toProfile() = Profile(
+    displayName = displayName,
+    instruments = parseInstruments(instruments),
+    avatar = Avatar.fromKey(avatar),
+    bio = bio.orEmpty(),
+    city = city.orEmpty()
+)
 
 internal fun UserSummaryDto.toMusician() = Musician(
     id = id,
     displayName = displayName,
     maskedEmail = maskedEmail,
-    instruments = parseInstruments(instruments)
+    instruments = parseInstruments(instruments),
+    avatar = Avatar.fromKey(avatar),
+    city = city.orEmpty(),
+    bio = bio.orEmpty()
 )
 
 // Un rol desconocido cuenta como VIEWER: ante la duda, sin permisos de más
@@ -40,7 +50,15 @@ internal fun parseRole(name: String?): MemberRole =
     if (name == MemberRole.EDITOR.name) MemberRole.EDITOR else MemberRole.VIEWER
 
 internal fun MemberDto.toMember() = Member(
-    musician = Musician(id, displayName, maskedEmail, parseInstruments(instruments)),
+    musician = Musician(
+        id = id,
+        displayName = displayName,
+        maskedEmail = maskedEmail,
+        instruments = parseInstruments(instruments),
+        avatar = Avatar.fromKey(avatar),
+        city = city.orEmpty(),
+        bio = bio.orEmpty()
+    ),
     role = parseRole(role),
     pending = pending
 )

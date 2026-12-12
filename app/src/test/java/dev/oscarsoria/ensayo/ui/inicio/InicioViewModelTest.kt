@@ -1,12 +1,15 @@
 package dev.oscarsoria.ensayo.ui.inicio
 
+import dev.oscarsoria.ensayo.domain.live.ActiveLive
 import dev.oscarsoria.ensayo.domain.model.Invitation
 import dev.oscarsoria.ensayo.domain.model.MemberRole
 import dev.oscarsoria.ensayo.domain.model.Setlist
 import dev.oscarsoria.ensayo.domain.model.SetlistItem
 import dev.oscarsoria.ensayo.domain.model.SharedSetlist
 import dev.oscarsoria.ensayo.domain.model.Song
+import dev.oscarsoria.ensayo.domain.repository.ApiResult
 import dev.oscarsoria.ensayo.domain.util.EventDates
+import dev.oscarsoria.ensayo.testing.FakeLiveRepository
 import dev.oscarsoria.ensayo.testing.FakePreferencesRepository
 import dev.oscarsoria.ensayo.testing.FakeSetlistRepository
 import dev.oscarsoria.ensayo.testing.FakeSharingRepository
@@ -36,6 +39,7 @@ class InicioViewModelTest {
     private val songs = FakeSongRepository()
     private val preferences = FakePreferencesRepository()
     private val sharing = FakeSharingRepository()
+    private val live = FakeLiveRepository()
     private lateinit var viewModel: InicioViewModel
 
     private val today = LocalDate.now()
@@ -50,7 +54,7 @@ class InicioViewModelTest {
 
     @Before
     fun setUp() {
-        viewModel = InicioViewModel(setlists, songs, sharing, preferences)
+        viewModel = InicioViewModel(setlists, songs, sharing, preferences, live)
     }
 
     private fun TestScope.startCollecting() {
@@ -146,5 +150,55 @@ class InicioViewModelTest {
         assertEquals("Tienes 2 invitaciones", state.invitationsTitle)
         val onlyOne = state.copy(invitations = state.invitations.take(1))
         assertEquals("Tienes 1 invitación", onlyOne.invitationsTitle)
+    }
+
+    // ---------- Guía 28: aviso de directos ----------
+
+    private fun activeLive(name: String, youLead: Boolean = false) = ActiveLive(
+        setlistId = "id-$name",
+        setlistName = name,
+        yours = false,
+        leaderName = "Ana",
+        leaderAvatar = null,
+        leaderOnline = true,
+        songId = "s1",
+        musicians = 2,
+        youLead = youLead
+    )
+
+    @Test
+    fun `enseña los directos de los demás pero no el que dirijo yo`() = runTest {
+        live.sessions = ApiResult.Success(
+            listOf(activeLive("Domingo"), activeLive("Mi ensayo", youLead = true))
+        )
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.liveSessions.collect {}
+        }
+
+        assertEquals(listOf("Domingo"), viewModel.liveSessions.value.map { it.setlistName })
+    }
+
+    @Test
+    fun `vuelve a preguntar cada 30 segundos mientras se ve Inicio`() = runTest {
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.liveSessions.collect {}
+        }
+        assertEquals(1, live.calls)
+
+        live.sessions = ApiResult.Success(listOf(activeLive("Domingo")))
+        testScheduler.advanceTimeBy(InicioViewModel.LIVE_POLL_MILLIS + 1)
+
+        assertEquals(2, live.calls)
+        assertEquals(1, viewModel.liveSessions.value.size)
+    }
+
+    @Test
+    fun `sin internet no sale ningún aviso`() = runTest {
+        live.sessions = ApiResult.Failure("Sin conexión")
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.liveSessions.collect {}
+        }
+
+        assertTrue(viewModel.liveSessions.value.isEmpty())
     }
 }

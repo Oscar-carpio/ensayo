@@ -1,5 +1,6 @@
 package dev.oscarsoria.ensayo.data.remote
 
+import dev.oscarsoria.ensayo.data.live.LiveSessionDto
 import dev.oscarsoria.ensayo.data.remote.dto.CredentialsDto
 import dev.oscarsoria.ensayo.data.remote.dto.InvitationDto
 import dev.oscarsoria.ensayo.data.remote.dto.MemberDto
@@ -108,4 +109,8 @@ interface EnsayoApi {
         @Path("id") setlistId: String,
         @Path("noteId") noteId: String
     ): Response<Unit>
+
+    // Guía 28: directos activos que puedo ver (para el aviso "Unirse")
+    @GET("api/live")
+    suspend fun liveSessions(): List<LiveSessionDto>
 }

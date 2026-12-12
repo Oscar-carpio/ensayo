@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -43,6 +44,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
@@ -68,6 +71,7 @@ fun DirectoScreen(
     val metronomeOn by viewModel.metronomeOn.collectAsStateWithLifecycle()
     val beat by viewModel.beat.collectAsStateWithLifecycle()
     val soundEnabled by viewModel.soundEnabled.collectAsStateWithLifecycle()
+    val liveUi by viewModel.liveUi.collectAsStateWithLifecycle()
     LiveModeEffect()
     // El botón Atrás del móvil hace lo mismo que «Salir»
     BackHandler(onBack = onExit)
@@ -85,7 +89,9 @@ fun DirectoScreen(
         onToggleMetronome = viewModel::toggleMetronome,
         onToggleSound = viewModel::toggleSound,
         onExit = onExit,
-        modifier = modifier
+        modifier = modifier,
+        liveUi = liveUi,
+        onLiveAction = viewModel::onLiveAction
     )
 }
 
@@ -111,7 +117,10 @@ fun DirectoContent(
     onToggleMetronome: () -> Unit,
     onToggleSound: () -> Unit,
     onExit: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // null = sin barra "en vivo" (canción suelta, fuera de un setlist)
+    liveUi: LiveUi? = null,
+    onLiveAction: (LiveAction) -> Unit = {}
 ) {
     Box(
         modifier = modifier
@@ -133,6 +142,8 @@ fun DirectoContent(
                     state = uiState,
                     isPlaying = isPlaying,
                     speed = speed,
+                    // Con la barra "en vivo" la letra empieza un poco más abajo
+                    topPadding = if (liveUi != null) 104.dp else 48.dp,
                     onTogglePlay = onTogglePlay,
                     onReachedEnd = onReachedEnd
                 )
@@ -155,6 +166,15 @@ fun DirectoContent(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(8.dp)
+            )
+        }
+        liveUi?.let { live ->
+            LiveBar(
+                live = live,
+                onAction = onLiveAction,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(start = 16.dp, end = 16.dp, top = 56.dp)
             )
         }
         if (uiState is DirectoUiState.Success) {
@@ -191,6 +211,7 @@ private fun LiveSheet(
     state: DirectoUiState.Success,
     isPlaying: Boolean,
     speed: Int,
+    topPadding: Dp,
     onTogglePlay: () -> Unit,
     onReachedEnd: () -> Unit
 ) {
@@ -220,7 +241,12 @@ private fun LiveSheet(
         modifier = Modifier
             .fillMaxSize()
             .clickable(interactionSource = null, indication = null, onClick = onTogglePlay),
-        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 48.dp, bottom = 120.dp)
+        contentPadding = PaddingValues(
+            start = 24.dp,
+            end = 24.dp,
+            top = topPadding,
+            bottom = 120.dp
+        )
     ) {
         item {
             Column {
@@ -376,6 +402,44 @@ private fun SetlistControls(
         }
     }
 }
+
+// La barra de "en vivo": punto rojo si estamos en el aire, un texto y un botón.
+// Sin texto (aún no conectado) solo se ve el botón "En vivo"
+@Composable
+private fun LiveBar(live: LiveUi, onAction: (LiveAction) -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .background(Color.DarkGray.copy(alpha = 0.85f), RoundedCornerShape(24.dp))
+            .padding(start = 12.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (live.onAir) {
+            Box(
+                Modifier
+                    .size(10.dp)
+                    .background(OnAirRed, CircleShape)
+            )
+            Spacer(Modifier.width(8.dp))
+        }
+        live.text?.let { text ->
+            Text(
+                text = text,
+                color = Color.White,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
+            )
+        }
+        live.action?.let { action ->
+            TextButton(onClick = { onAction(action) }) {
+                Text(action.label, color = LiveChordColor)
+            }
+        }
+    }
+}
+
+private val OnAirRed = Color(0xFFE53935)
 
 // Pantalla completa + pantalla siempre encendida mientras esta pantalla esté visible
 @Composable

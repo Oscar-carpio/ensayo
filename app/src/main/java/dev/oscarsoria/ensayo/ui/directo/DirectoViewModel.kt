@@ -29,7 +29,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @HiltViewModel
@@ -82,12 +81,6 @@ class DirectoViewModel @Inject constructor(
         initialValue = DirectoUiState.Loading
     )
 
-    private val _isPlaying = MutableStateFlow(false)
-    val isPlaying: StateFlow<Boolean> = _isPlaying.asStateFlow()
-
-    private val _speed = MutableStateFlow(DEFAULT_SPEED)
-    val speed: StateFlow<Int> = _speed.asStateFlow()
-
     // El metrónomo va antes que beat: en Kotlin las propiedades se crean en orden
     private val metronome = Metronome(viewModelScope, clickPlayer)
     val beat: StateFlow<Int?> = metronome.beat
@@ -97,16 +90,7 @@ class DirectoViewModel @Inject constructor(
     private val _metronomeOn = MutableStateFlow(false)
     val metronomeOn: StateFlow<Boolean> = _metronomeOn.asStateFlow()
 
-    // Play/Pausa solo mueve la letra. Sin cuenta atrás: arranca al momento
-    fun togglePlay() {
-        _isPlaying.update { !it }
-    }
-
-    fun pause() {
-        _isPlaying.value = false
-    }
-
-    // Enciende o apaga el metrónomo. Va aparte del autoscroll
+    // Enciende o apaga el metrónomo
     fun toggleMetronome() {
         if (_metronomeOn.value) {
             stopMetronome()
@@ -117,14 +101,6 @@ class DirectoViewModel @Inject constructor(
 
     fun toggleSound() {
         metronome.toggleSound()
-    }
-
-    fun faster() {
-        _speed.update { (it + 1).coerceAtMost(MAX_SPEED) }
-    }
-
-    fun slower() {
-        _speed.update { (it - 1).coerceAtLeast(MIN_SPEED) }
     }
 
     fun next() = goTo(step = 1)
@@ -145,8 +121,6 @@ class DirectoViewModel @Inject constructor(
 
     private fun showSong(target: String) {
         if (target == currentSongId.value) return
-        // Cada canción empieza parada: el músico decide cuándo arrancar
-        pause()
         val wasOn = _metronomeOn.value
         stopMetronome()
         currentSongId.value = target
@@ -264,8 +238,5 @@ class DirectoViewModel @Inject constructor(
     companion object {
         // En el escenario la letra va más grande que en la ficha
         const val LIVE_EXTRA_SIZE = 6
-        const val MIN_SPEED = 1
-        const val MAX_SPEED = 10
-        const val DEFAULT_SPEED = 3
     }
 }

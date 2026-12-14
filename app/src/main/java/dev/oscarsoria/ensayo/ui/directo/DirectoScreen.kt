@@ -7,9 +7,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -35,12 +32,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -57,7 +52,6 @@ import dev.oscarsoria.ensayo.domain.metronome.Tempo
 import dev.oscarsoria.ensayo.ui.theme.StageAmber
 
 private val LiveChordColor = StageAmber
-private const val DP_PER_SECOND_PER_LEVEL = 12
 
 @Composable
 fun DirectoScreen(
@@ -66,8 +60,6 @@ fun DirectoScreen(
     viewModel: DirectoViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val isPlaying by viewModel.isPlaying.collectAsStateWithLifecycle()
-    val speed by viewModel.speed.collectAsStateWithLifecycle()
     val metronomeOn by viewModel.metronomeOn.collectAsStateWithLifecycle()
     val beat by viewModel.beat.collectAsStateWithLifecycle()
     val soundEnabled by viewModel.soundEnabled.collectAsStateWithLifecycle()
@@ -77,13 +69,7 @@ fun DirectoScreen(
     BackHandler(onBack = onExit)
     DirectoContent(
         uiState = uiState,
-        isPlaying = isPlaying,
-        speed = speed,
         metronome = MetronomeUi(on = metronomeOn, beat = beat, soundEnabled = soundEnabled),
-        onTogglePlay = viewModel::togglePlay,
-        onFaster = viewModel::faster,
-        onSlower = viewModel::slower,
-        onReachedEnd = viewModel::pause,
         onNext = viewModel::next,
         onPrevious = viewModel::previous,
         onToggleMetronome = viewModel::toggleMetronome,
@@ -105,13 +91,7 @@ data class MetronomeUi(
 @Composable
 fun DirectoContent(
     uiState: DirectoUiState,
-    isPlaying: Boolean,
-    speed: Int,
     metronome: MetronomeUi,
-    onTogglePlay: () -> Unit,
-    onFaster: () -> Unit,
-    onSlower: () -> Unit,
-    onReachedEnd: () -> Unit,
     onNext: () -> Unit,
     onPrevious: () -> Unit,
     onToggleMetronome: () -> Unit,
@@ -140,12 +120,8 @@ fun DirectoContent(
             is DirectoUiState.Success -> key(uiState.songId) {
                 LiveSheet(
                     state = uiState,
-                    isPlaying = isPlaying,
-                    speed = speed,
                     // Con la barra "en vivo" la letra empieza un poco más abajo
-                    topPadding = if (liveUi != null) 104.dp else 48.dp,
-                    onTogglePlay = onTogglePlay,
-                    onReachedEnd = onReachedEnd
+                    topPadding = if (liveUi != null) 104.dp else 48.dp
                 )
             }
         }
@@ -177,70 +153,28 @@ fun DirectoContent(
                     .padding(start = 16.dp, end = 16.dp, top = 56.dp)
             )
         }
-        if (uiState is DirectoUiState.Success) {
-            Column(
+        // Abajo solo queda el metrónomo, y solo si la canción tiene tempo guardado.
+        // La letra se mueve a mano, con el dedo (sin autoscroll)
+        val bpm = (uiState as? DirectoUiState.Success)?.bpm
+        if (bpm != null) {
+            MetronomeControls(
+                bpm = bpm,
+                metronome = metronome,
+                onToggleMetronome = onToggleMetronome,
+                onToggleSound = onToggleSound,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                // Solo si la canción tiene tempo guardado. El número no se enseña
-                uiState.bpm?.let { bpm ->
-                    MetronomeControls(
-                        bpm = bpm,
-                        metronome = metronome,
-                        onToggleMetronome = onToggleMetronome,
-                        onToggleSound = onToggleSound
-                    )
-                }
-                SpeedControls(
-                    isPlaying = isPlaying,
-                    speed = speed,
-                    onTogglePlay = onTogglePlay,
-                    onFaster = onFaster,
-                    onSlower = onSlower
-                )
-            }
+                    .padding(16.dp)
+            )
         }
     }
 }
 
 @Composable
-private fun LiveSheet(
-    state: DirectoUiState.Success,
-    isPlaying: Boolean,
-    speed: Int,
-    topPadding: Dp,
-    onTogglePlay: () -> Unit,
-    onReachedEnd: () -> Unit
-) {
-    val listState = rememberLazyListState()
-    val pxPerSecond = with(LocalDensity.current) {
-        (speed * DP_PER_SECOND_PER_LEVEL).dp.toPx()
-    }
-
-    // Autoscroll: en cada fotograma desplaza según el tiempo transcurrido
-    LaunchedEffect(isPlaying, pxPerSecond) {
-        if (!isPlaying) return@LaunchedEffect
-        var lastFrame = withFrameNanos { it }
-        while (true) {
-            val frame = withFrameNanos { it }
-            val seconds = (frame - lastFrame) / 1_000_000_000f
-            lastFrame = frame
-            listState.scrollBy(pxPerSecond * seconds)
-            if (!listState.canScrollForward) {
-                onReachedEnd()
-                break
-            }
-        }
-    }
-
+private fun LiveSheet(state: DirectoUiState.Success, topPadding: Dp) {
     LazyColumn(
-        state = listState,
-        modifier = Modifier
-            .fillMaxSize()
-            .clickable(interactionSource = null, indication = null, onClick = onTogglePlay),
+        state = rememberLazyListState(),
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             start = 24.dp,
             end = 24.dp,
@@ -295,34 +229,6 @@ private fun LiveSheet(
                     modifier = Modifier.padding(top = 32.dp)
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun SpeedControls(
-    isPlaying: Boolean,
-    speed: Int,
-    onTogglePlay: () -> Unit,
-    onFaster: () -> Unit,
-    onSlower: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier
-            .background(Color.DarkGray.copy(alpha = 0.85f), RoundedCornerShape(24.dp))
-            .padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        TextButton(onClick = onSlower) { Text("−", color = Color.White, fontSize = 22.sp) }
-        Text("Vel. $speed", color = Color.White)
-        TextButton(onClick = onFaster) { Text("+", color = Color.White, fontSize = 22.sp) }
-        TextButton(onClick = onTogglePlay) {
-            Text(
-                text = if (isPlaying) "Pausa" else "▶ Play",
-                color = LiveChordColor,
-                fontSize = 18.sp
-            )
         }
     }
 }

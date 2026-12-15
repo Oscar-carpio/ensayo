@@ -37,6 +37,19 @@ class TokenStore @Inject constructor(private val dataStore: DataStore<Preference
 
     suspend fun currentToken(): String? = session.first()?.token
 
+    // De qué cuenta son las canciones y setlists del móvil (null = de ninguna todavía).
+    // OJO: clear() no lo borra. Así, al entrar, sabemos si es la misma cuenta u otra.
+    suspend fun dataOwner(): String? = safeData.first()[DATA_OWNER]
+
+    suspend fun saveDataOwner(email: String) {
+        dataStore.edit { prefs -> prefs[DATA_OWNER] = email }
+    }
+
+    // Para móviles que ya tenían sesión antes de esta guía: la cuenta actual es la dueña
+    suspend fun adoptDataOwner(email: String) {
+        dataStore.edit { prefs -> if (prefs[DATA_OWNER] == null) prefs[DATA_OWNER] = email }
+    }
+
     suspend fun save(token: String, email: String, expiresAt: Long) {
         dataStore.edit { prefs ->
             prefs[TOKEN] = token
@@ -64,5 +77,6 @@ class TokenStore @Inject constructor(private val dataStore: DataStore<Preference
         val EMAIL = stringPreferencesKey("auth_email")
         val EXPIRES_AT = longPreferencesKey("auth_expires_at")
         val LAST_SYNC = longPreferencesKey("last_sync")
+        val DATA_OWNER = stringPreferencesKey("data_owner")
     }
 }

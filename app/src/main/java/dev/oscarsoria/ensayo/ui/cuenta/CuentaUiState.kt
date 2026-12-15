@@ -15,6 +15,7 @@ data class CuentaUiState(
     val lastSync: Long? = null,
     val isSyncing: Boolean = false,
     val syncMessage: String? = null,
+    val pendingChanges: Int = 0,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     // Perfil: se rellena al crear cuenta y se puede cambiar después
     val displayName: String = "",

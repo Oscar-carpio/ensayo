@@ -42,9 +42,12 @@ class RemoteSyncRepository @Inject constructor(
     ) { songs, setlists -> songs + setlists }
 
     override suspend fun sync(): SyncResult = mutex.withLock {
-        if (tokenStore.currentToken() == null) {
+        val session = tokenStore.session.first()
+        if (session == null) {
             SyncResult.Failure("Entra en tu cuenta para sincronizar")
         } else {
+            // Si ya tenías sesión antes de la guía 30, esta cuenta pasa a ser la dueña
+            tokenStore.adoptDataOwner(session.email)
             try {
                 val uploaded = pushSongs() + pushSetlists()
                 val downloaded = pull()

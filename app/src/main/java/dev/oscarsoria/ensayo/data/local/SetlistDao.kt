@@ -117,4 +117,13 @@ interface SetlistDao {
         clearSongs(setlistId)
         upsertSongs(items)
     }
+
+    // ----- Cambio de cuenta (guía 30) -----
+
+    @Query("UPDATE setlists SET pendingSync = 1 WHERE deleted = 0")
+    suspend fun markAllPending()
+
+    // Las filas de setlist_songs se borran solas por el ON DELETE CASCADE
+    @Query("DELETE FROM setlists")
+    suspend fun deleteAll()
 }

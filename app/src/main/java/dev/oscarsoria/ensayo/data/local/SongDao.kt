@@ -44,4 +44,14 @@ interface SongDao {
 
     @Query("SELECT id FROM songs WHERE id IN (:ids)")
     suspend fun existingIds(ids: List<String>): List<String>
+
+    // ----- Cambio de cuenta (guía 30) -----
+
+    // Primera vez que se entra: todo lo que hay (sin borrar) se sube a la cuenta
+    @Query("UPDATE songs SET pendingSync = 1 WHERE deleted = 0")
+    suspend fun markAllPending()
+
+    // Se entra con otra cuenta: fuera todo lo de la anterior
+    @Query("DELETE FROM songs")
+    suspend fun deleteAll()
 }

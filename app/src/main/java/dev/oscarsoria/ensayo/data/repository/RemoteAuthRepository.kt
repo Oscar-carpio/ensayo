@@ -11,6 +11,7 @@ import dev.oscarsoria.ensayo.data.session.TokenStore
 import dev.oscarsoria.ensayo.data.sharing.InvitationStore
 import dev.oscarsoria.ensayo.data.sharing.toNames
 import dev.oscarsoria.ensayo.data.sharing.toProfile
+import dev.oscarsoria.ensayo.data.sync.LocalDataGuard
 import dev.oscarsoria.ensayo.domain.model.Profile
 import dev.oscarsoria.ensayo.domain.model.Session
 import dev.oscarsoria.ensayo.domain.repository.ApiResult
@@ -26,7 +27,8 @@ class RemoteAuthRepository @Inject constructor(
     private val api: EnsayoApi,
     private val tokenStore: TokenStore,
     private val sharedSetlistDao: SharedSetlistDao,
-    private val invitationStore: InvitationStore
+    private val invitationStore: InvitationStore,
+    private val localDataGuard: LocalDataGuard
 ) : AuthRepository {
 
     override val session: Flow<Session?> =
@@ -78,6 +80,8 @@ class RemoteAuthRepository @Inject constructor(
         val normalized = email.trim().lowercase()
         return try {
             val response = call(normalized)
+            // Antes de guardar el token: si es otra cuenta, se limpian los datos del móvil
+            localDataGuard.prepareFor(normalized)
             tokenStore.save(response.token, normalized, response.expiresAt)
             AuthResult.Success
         } catch (e: HttpException) {

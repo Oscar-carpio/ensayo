@@ -158,6 +158,15 @@ fun CuentaContent(
             state.profileMessage?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
 
             HorizontalDivider()
+            if (state.pendingChanges > 0) {
+                // Guía 30: si luego entras con OTRA cuenta, esto se borraría del móvil
+                Text(
+                    "Tienes ${state.pendingChanges} cambios sin subir. Pulsa " +
+                        "\"Sincronizar ahora\" antes de cerrar sesión para no perderlos.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
             OutlinedButton(onClick = onLogout, enabled = !state.isSyncing) {
                 Text("Cerrar sesión")
             }

@@ -37,10 +37,16 @@ class CuentaViewModel @Inject constructor(
         combine(
             auth.session,
             sync.lastSync,
+            sync.pendingChanges,
             preferences.themeMode,
             form
-        ) { session, lastSync, themeMode, current ->
-            current.copy(session = session, lastSync = lastSync, themeMode = themeMode)
+        ) { session, lastSync, pending, themeMode, current ->
+            current.copy(
+                session = session,
+                lastSync = lastSync,
+                pendingChanges = pending,
+                themeMode = themeMode
+            )
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),

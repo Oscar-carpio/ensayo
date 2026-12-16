@@ -21,3 +21,8 @@ fun decideSync(result: SyncResult, attempt: Int): SyncDecision = when (result) {
 
 // 5xx = fallo del servidor; 408 y 429 = "espera un poco y vuelve a probar"
 fun isRetryable(httpCode: Int): Boolean = httpCode >= 500 || httpCode == 408 || httpCode == 429
+
+// Guía 31: el servidor rechaza ESE dato concreto (no es tuyo, no es válido...).
+// Se apunta y se sigue con el resto. 401 (sesión) y 5xx (servidor) cortan la sync entera.
+fun isRejectedItem(httpCode: Int): Boolean =
+    httpCode in 400..499 && httpCode != 401 && !isRetryable(httpCode)

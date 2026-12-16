@@ -13,7 +13,12 @@ interface SyncRepository {
 }
 
 sealed interface SyncResult {
-    data class Success(val uploaded: Int, val downloaded: Int) : SyncResult
+    // rejected = nombres de lo que el servidor rechazó (se queda pendiente en el móvil)
+    data class Success(
+        val uploaded: Int,
+        val downloaded: Int,
+        val rejected: List<String> = emptyList()
+    ) : SyncResult
 
     // canRetry = merece la pena volver a intentarlo más tarde
     // (sin internet, servidor caído...). Con la sesión caducada, no.

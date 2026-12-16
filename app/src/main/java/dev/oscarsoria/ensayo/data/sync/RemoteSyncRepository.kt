@@ -49,13 +49,19 @@ class RemoteSyncRepository @Inject constructor(
             // Si ya tenías sesión antes de la guía 30, esta cuenta pasa a ser la dueña
             tokenStore.adoptDataOwner(session.email)
             try {
-                val uploaded = pushSongs() + pushSetlists()
+                val outcome = PushOutcome()
+                pushSongs(outcome)
+                pushSetlists(outcome)
                 val downloaded = pull()
                 // 4) Lo que me han compartido otros: se pide entero y se reemplaza
                 sharedSetlistDao.replaceAllFrom(api.sharedSetlists())
                 // 5) Invitaciones pendientes: así el aviso de Inicio se actualiza al sincronizar
                 invitationStore.replace(api.invitations().map { it.toInvitation() })
-                SyncResult.Success(uploaded = uploaded, downloaded = downloaded)
+                SyncResult.Success(
+                    uploaded = outcome.uploaded,
+                    downloaded = downloaded,
+                    rejected = outcome.rejected
+                )
             } catch (e: HttpException) {
                 SyncResult.Failure(
                     syncErrorMessage(e.code()),
@@ -71,35 +77,39 @@ class RemoteSyncRepository @Inject constructor(
     }
 
     // 1) Subir canciones (antes que los setlists: el servidor comprueba que existen)
-    private suspend fun pushSongs(): Int {
-        val pending = songDao.getPending()
-        for (song in pending) {
-            if (song.deleted) {
-                val response = api.deleteSong(song.id)
-                // 404: el servidor nunca la tuvo o ya estaba borrada. Para nosotros, hecho
-                if (!response.isSuccessful && response.code() != 404) throw HttpException(response)
-            } else {
-                api.putSong(song.id, song.toRequestDto())
+    private suspend fun pushSongs(outcome: PushOutcome) {
+        for (song in songDao.getPending()) {
+            outcome.tryUpload(song.title) {
+                if (song.deleted) {
+                    val response = api.deleteSong(song.id)
+                    // 404: el servidor nunca la tuvo o ya estaba borrada. Para nosotros, hecho
+                    if (!response.isSuccessful && response.code() != 404) {
+                        throw HttpException(response)
+                    }
+                } else {
+                    api.putSong(song.id, song.toRequestDto())
+                }
+                songDao.markSynced(song.id, song.updatedAt)
             }
-            songDao.markSynced(song.id, song.updatedAt)
         }
-        return pending.size
     }
 
     // 2) Subir setlists con sus canciones en orden
-    private suspend fun pushSetlists(): Int {
-        val pending = setlistDao.getPending()
-        for (setlist in pending) {
-            if (setlist.deleted) {
-                val response = api.deleteSetlist(setlist.id)
-                if (!response.isSuccessful && response.code() != 404) throw HttpException(response)
-            } else {
-                val items = setlistDao.getEntries(setlist.id)
-                api.putSetlist(setlist.id, setlist.toRequestDto(items))
+    private suspend fun pushSetlists(outcome: PushOutcome) {
+        for (setlist in setlistDao.getPending()) {
+            outcome.tryUpload(setlist.name) {
+                if (setlist.deleted) {
+                    val response = api.deleteSetlist(setlist.id)
+                    if (!response.isSuccessful && response.code() != 404) {
+                        throw HttpException(response)
+                    }
+                } else {
+                    val items = setlistDao.getEntries(setlist.id)
+                    api.putSetlist(setlist.id, setlist.toRequestDto(items))
+                }
+                setlistDao.markSynced(setlist.id, setlist.updatedAt)
             }
-            setlistDao.markSynced(setlist.id, setlist.updatedAt)
         }
-        return pending.size
     }
 
     // 3) Bajar lo que cambió en el servidor desde la última vez

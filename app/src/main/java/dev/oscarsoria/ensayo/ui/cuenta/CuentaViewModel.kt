@@ -126,8 +126,7 @@ class CuentaViewModel @Inject constructor(
         form.update { it.copy(isSyncing = true, syncMessage = null) }
         viewModelScope.launch {
             val message = when (val result = sync.sync()) {
-                is SyncResult.Success ->
-                    "Sincronizado: ${result.uploaded} subidos, ${result.downloaded} recibidos"
+                is SyncResult.Success -> syncSuccessMessage(result)
                 is SyncResult.Failure -> result.message
             }
             form.update { it.copy(isSyncing = false, syncMessage = message) }
@@ -175,5 +174,15 @@ class CuentaViewModel @Inject constructor(
                 }
             }
         }
+    }
+}
+
+// Guía 31: si el servidor rechazó algo, se dice qué para que puedas revisarlo
+internal fun syncSuccessMessage(result: SyncResult.Success): String {
+    val base = "Sincronizado: ${result.uploaded} subidos, ${result.downloaded} recibidos"
+    return if (result.rejected.isEmpty()) {
+        base
+    } else {
+        "$base. No se pudieron subir: ${result.rejected.joinToString(", ")}"
     }
 }

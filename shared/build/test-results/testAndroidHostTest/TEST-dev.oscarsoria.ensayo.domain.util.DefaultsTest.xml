@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="dev.oscarsoria.ensayo.domain.util.DefaultsTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-17T11:44:25.175Z" hostname="DESKTOP-704JHRH" time="0.009">
-  <properties/>
-  <testcase name="nowMillis es una fecha de este siglo" classname="dev.oscarsoria.ensayo.domain.util.DefaultsTest" time="0.007"/>
-  <testcase name="newId tiene el formato de un UUID y no se repite" classname="dev.oscarsoria.ensayo.domain.util.DefaultsTest" time="0.002"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>

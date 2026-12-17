@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.oscarsoria.ensayo.domain.setlist.SetlistMembershipTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-17T11:44:24.951Z" hostname="DESKTOP-704JHRH" time="0.034">
+  <properties/>
+  <testcase name="sin cambios no hay nada que hacer" classname="dev.oscarsoria.ensayo.domain.setlist.SetlistMembershipTest" time="0.01"/>
+  <testcase name="el aviso cuenta añadidas y quitadas" classname="dev.oscarsoria.ensayo.domain.setlist.SetlistMembershipTest" time="0.019"/>
+  <testcase name="marcar casillas nuevas añade" classname="dev.oscarsoria.ensayo.domain.setlist.SetlistMembershipTest" time="0.001"/>
+  <testcase name="el aviso en singular" classname="dev.oscarsoria.ensayo.domain.setlist.SetlistMembershipTest" time="0.002"/>
+  <testcase name="desmarcar quita" classname="dev.oscarsoria.ensayo.domain.setlist.SetlistMembershipTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -38,7 +38,7 @@ class FakeSetlistRepository : SetlistRepository {
     // Hace lo mismo que la consulta SQL: con fecha >= from, ordenados por fecha
     override fun observeUpcoming(from: Long): Flow<List<UpcomingEvent>> =
         combine(setlists, items) { list, songs ->
-            list.filter { it.date != null && it.date >= from }
+            list.filter { (it.date ?: Long.MIN_VALUE) >= from }
                 .sortedBy { it.date }
                 .map { UpcomingEvent(it, songs[it.id].orEmpty().size) }
         }

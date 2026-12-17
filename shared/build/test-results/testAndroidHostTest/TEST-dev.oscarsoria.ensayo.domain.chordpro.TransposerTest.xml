@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.oscarsoria.ensayo.domain.chordpro.TransposerTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-17T11:44:24.794Z" hostname="DESKTOP-704JHRH" time="0.023">
+  <properties/>
+  <testcase name="transpone los dos lados de un acorde con barra" classname="dev.oscarsoria.ensayo.domain.chordpro.TransposerTest" time="0.002"/>
+  <testcase name="baja semitonos con valores negativos" classname="dev.oscarsoria.ensayo.domain.chordpro.TransposerTest" time="0.002"/>
+  <testcase name="mantiene el sufijo del acorde" classname="dev.oscarsoria.ensayo.domain.chordpro.TransposerTest" time="0.001"/>
+  <testcase name="acepta bemoles como entrada" classname="dev.oscarsoria.ensayo.domain.chordpro.TransposerTest" time="0.001"/>
+  <testcase name="sube una nota dos semitonos" classname="dev.oscarsoria.ensayo.domain.chordpro.TransposerTest" time="0.005"/>
+  <testcase name="usa bemoles si se pide" classname="dev.oscarsoria.ensayo.domain.chordpro.TransposerTest" time="0.001"/>
+  <testcase name="transpone solo lo que va entre corchetes" classname="dev.oscarsoria.ensayo.domain.chordpro.TransposerTest" time="0.0"/>
+  <testcase name="no toca lo que no es un acorde" classname="dev.oscarsoria.ensayo.domain.chordpro.TransposerTest" time="0.001"/>
+  <testcase name="da la vuelta de B a C" classname="dev.oscarsoria.ensayo.domain.chordpro.TransposerTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.oscarsoria.ensayo.domain.tuner.TuningTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-17T11:44:25.040Z" hostname="DESKTOP-704JHRH" time="0.01">
+  <properties/>
+  <testcase name="la guitarra estandar es Mi La Re Sol Si Mi" classname="dev.oscarsoria.ensayo.domain.tuner.TuningTest" time="0.002"/>
+  <testcase name="reconoce que cuerda estas tocando" classname="dev.oscarsoria.ensayo.domain.tuner.TuningTest" time="0.003"/>
+  <testcase name="drop D baja la sexta a Re" classname="dev.oscarsoria.ensayo.domain.tuner.TuningTest" time="0.001"/>
+  <testcase name="bajo y ukelele" classname="dev.oscarsoria.ensayo.domain.tuner.TuningTest" time="0.001"/>
+  <testcase name="una cuerda muy floja se compara con su cuerda y no con otra nota" classname="dev.oscarsoria.ensayo.domain.tuner.TuningTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -15,7 +15,6 @@ import dev.oscarsoria.ensayo.testing.FakeSetlistRepository
 import dev.oscarsoria.ensayo.testing.FakeSharingRepository
 import dev.oscarsoria.ensayo.testing.FakeSongRepository
 import dev.oscarsoria.ensayo.testing.MainDispatcherRule
-import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -42,9 +41,8 @@ class InicioViewModelTest {
     private val live = FakeLiveRepository()
     private lateinit var viewModel: InicioViewModel
 
-    private val today = LocalDate.now()
-    private fun inDays(days: Long) = EventDates.toMillis(today.plusDays(days))
-
+    private val today = EventDates.today()
+    private fun inDays(days: Int) = EventDates.toMillis(EventDates.plusDays(today, days))
     private val song = Song(title = "Sublime gracia", musicalKey = "G", content = "")
     private val concierto = Setlist(name = "Concierto", date = inDays(10))
     private val ensayo = Setlist(name = "Ensayo general", date = inDays(2))

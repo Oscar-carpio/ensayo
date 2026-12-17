@@ -96,6 +96,7 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.hilt.work)
     ksp(libs.androidx.hilt.compiler)
+    implementation(project(":shared"))
 }
 room {
     schemaDirectory("$projectDir/schemas")

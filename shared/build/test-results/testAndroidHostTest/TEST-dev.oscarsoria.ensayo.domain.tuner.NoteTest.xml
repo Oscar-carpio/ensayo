@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.oscarsoria.ensayo.domain.tuner.NoteTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-17T11:44:24.989Z" hostname="DESKTOP-704JHRH" time="0.036">
+  <properties/>
+  <testcase name="nombres y octavas" classname="dev.oscarsoria.ensayo.domain.tuner.NoteTest" time="0.008"/>
+  <testcase name="lectura cromatica" classname="dev.oscarsoria.ensayo.domain.tuner.NoteTest" time="0.023"/>
+  <testcase name="una octava son 1200 cents y un semitono 100" classname="dev.oscarsoria.ensayo.domain.tuner.NoteTest" time="0.001"/>
+  <testcase name="frecuencias de referencia" classname="dev.oscarsoria.ensayo.domain.tuner.NoteTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

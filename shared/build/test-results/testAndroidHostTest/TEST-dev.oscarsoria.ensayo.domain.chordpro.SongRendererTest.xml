@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.oscarsoria.ensayo.domain.chordpro.SongRendererTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-17T11:44:24.773Z" hostname="DESKTOP-704JHRH" time="0.009">
+  <properties/>
+  <testcase name="el tono tambien se transpone y convierte" classname="dev.oscarsoria.ensayo.domain.chordpro.SongRendererTest" time="0.006"/>
+  <testcase name="transpone y luego convierte la notacion" classname="dev.oscarsoria.ensayo.domain.chordpro.SongRendererTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

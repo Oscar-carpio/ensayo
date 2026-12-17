@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.oscarsoria.ensayo.domain.chords.PianoChordsTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-17T11:44:24.848Z" hostname="DESKTOP-704JHRH" time="0.012">
+  <properties/>
+  <testcase name="do mayor son do mi sol" classname="dev.oscarsoria.ensayo.domain.chords.PianoChordsTest" time="0.002"/>
+  <testcase name="sus y add9" classname="dev.oscarsoria.ensayo.domain.chords.PianoChordsTest" time="0.001"/>
+  <testcase name="entiende bemoles bajos y alias como la guitarra" classname="dev.oscarsoria.ensayo.domain.chords.PianoChordsTest" time="0.001"/>
+  <testcase name="menores septimas y maj7" classname="dev.oscarsoria.ensayo.domain.chords.PianoChordsTest" time="0.001"/>
+  <testcase name="acordes que no conocemos" classname="dev.oscarsoria.ensayo.domain.chords.PianoChordsTest" time="0.0"/>
+  <testcase name="teclas negras" classname="dev.oscarsoria.ensayo.domain.chords.PianoChordsTest" time="0.002"/>
+  <testcase name="lo que suena en la guitarra esta en el piano" classname="dev.oscarsoria.ensayo.domain.chords.PianoChordsTest" time="0.002"/>
+  <testcase name="todos los acordes del glosario caben en el teclado" classname="dev.oscarsoria.ensayo.domain.chords.PianoChordsTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

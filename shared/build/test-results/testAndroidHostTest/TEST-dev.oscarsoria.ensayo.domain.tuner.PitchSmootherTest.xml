@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.oscarsoria.ensayo.domain.tuner.PitchSmootherTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-17T11:44:25.029Z" hostname="DESKTOP-704JHRH" time="0.007">
+  <properties/>
+  <testcase name="tras un rato en silencio se olvida de la nota" classname="dev.oscarsoria.ensayo.domain.tuner.PitchSmootherTest" time="0.005"/>
+  <testcase name="una lectura loca no mueve la aguja" classname="dev.oscarsoria.ensayo.domain.tuner.PitchSmootherTest" time="0.001"/>
+  <testcase name="solo recuerda las ultimas lecturas" classname="dev.oscarsoria.ensayo.domain.tuner.PitchSmootherTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.oscarsoria.ensayo.domain.chords.ChordLibraryTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-17T11:44:24.823Z" hostname="DESKTOP-704JHRH" time="0.02">
+  <properties/>
+  <testcase name="devuelve null si no conoce el acorde" classname="dev.oscarsoria.ensayo.domain.chords.ChordLibraryTest" time="0.008"/>
+  <testcase name="entiende bemoles como sostenidos" classname="dev.oscarsoria.ensayo.domain.chords.ChordLibraryTest" time="0.001"/>
+  <testcase name="byType filtra por tipo y null devuelve todos" classname="dev.oscarsoria.ensayo.domain.chords.ChordLibraryTest" time="0.001"/>
+  <testcase name="todos los acordes caben en el diagrama de 4 trastes" classname="dev.oscarsoria.ensayo.domain.chords.ChordLibraryTest" time="0.002"/>
+  <testcase name="baseFret es 1 arriba del todo y sube con las cejillas altas" classname="dev.oscarsoria.ensayo.domain.chords.ChordLibraryTest" time="0.001"/>
+  <testcase name="entiende alias habituales" classname="dev.oscarsoria.ensayo.domain.chords.ChordLibraryTest" time="0.001"/>
+  <testcase name="no hay dos acordes con el mismo nombre" classname="dev.oscarsoria.ensayo.domain.chords.ChordLibraryTest" time="0.001"/>
+  <testcase name="las cuerdas sin pisar no llevan dedo" classname="dev.oscarsoria.ensayo.domain.chords.ChordLibraryTest" time="0.002"/>
+  <testcase name="encuentra un acorde por su nombre" classname="dev.oscarsoria.ensayo.domain.chords.ChordLibraryTest" time="0.001"/>
+  <testcase name="ignora el bajo de los acordes con barra" classname="dev.oscarsoria.ensayo.domain.chords.ChordLibraryTest" time="0.0"/>
+  <testcase name="calcula las notas que suenan" classname="dev.oscarsoria.ensayo.domain.chords.ChordLibraryTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

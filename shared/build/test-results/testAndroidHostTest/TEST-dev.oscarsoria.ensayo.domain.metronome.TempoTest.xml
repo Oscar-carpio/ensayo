@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="dev.oscarsoria.ensayo.domain.metronome.TempoTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-17T11:44:24.864Z" hostname="DESKTOP-704JHRH" time="0.003">
-  <properties/>
-  <testcase name="los BPM absurdos se recortan" classname="dev.oscarsoria.ensayo.domain.metronome.TempoTest" time="0.002"/>
-  <testcase name="120 BPM son 500 ms entre pulsos" classname="dev.oscarsoria.ensayo.domain.metronome.TempoTest" time="0.0"/>
-  <testcase name="60 BPM es un pulso por segundo" classname="dev.oscarsoria.ensayo.domain.metronome.TempoTest" time="0.0"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>

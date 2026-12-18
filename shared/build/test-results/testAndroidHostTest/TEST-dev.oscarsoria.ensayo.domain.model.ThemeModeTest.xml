@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="dev.oscarsoria.ensayo.domain.model.ThemeModeTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-17T11:44:24.887Z" hostname="DESKTOP-704JHRH" time="0.004">
-  <properties/>
-  <testcase name="Oscuro siempre es oscuro" classname="dev.oscarsoria.ensayo.domain.model.ThemeModeTest" time="0.003"/>
-  <testcase name="Sistema copia lo que diga el móvil" classname="dev.oscarsoria.ensayo.domain.model.ThemeModeTest" time="0.001"/>
-  <testcase name="Claro nunca es oscuro" classname="dev.oscarsoria.ensayo.domain.model.ThemeModeTest" time="0.0"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>
